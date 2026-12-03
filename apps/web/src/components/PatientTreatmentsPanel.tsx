@@ -6,6 +6,7 @@ import {
   type TreatmentStatus,
 } from '../lib/patientTreatments'
 import type { Appointment } from '../types/schedule'
+import AddPatientTreatmentForm from './AddPatientTreatmentForm'
 
 const statusStyles: Record<TreatmentStatus, string> = {
   UNDER_TREATMENT: 'bg-rose-100 text-rose-800',
@@ -21,12 +22,19 @@ const stepStyles = {
 
 /** A patient's treatments, grouped as under treatment, to start and finished. */
 export default function PatientTreatmentsPanel({
+  patientId,
   appointments,
   onSelect,
+  onBooked,
 }: {
+  patientId: string
   appointments: Appointment[]
   onSelect: (appointment: Appointment) => void
+  /** A treatment course was added from here. */
+  onBooked: (appointments: Appointment[]) => void
 }) {
+  const [isAdding, setIsAdding] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [now] = useState(() => Date.now())
   const [showFinished, setShowFinished] = useState(false)
   const treatments = patientTreatments(appointments, now)
@@ -47,20 +55,56 @@ export default function PatientTreatmentsPanel({
           </h2>
           <p className="text-sm text-slate-500">
             {treatments.length === 0
-              ? 'No treatments yet. Book one from the agenda or when marking a visit as done.'
+              ? 'No treatments yet.'
               : 'Treatment courses and treatment appointments, by status.'}
           </p>
         </div>
-        {treatments.length > 0 && (
-          <div className="flex flex-wrap gap-2 text-xs font-semibold">
-            {(['UNDER_TREATMENT', 'TO_START', 'FINISHED'] as const).map((status) => (
-              <span key={status} className={`rounded-full px-2.5 py-1 ${statusStyles[status]}`}>
-                {treatmentStatusLabels[status]}: {count(status)}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {treatments.length > 0 && (
+            <div className="flex flex-wrap gap-2 text-xs font-semibold">
+              {(['UNDER_TREATMENT', 'TO_START', 'FINISHED'] as const).map((status) => (
+                <span key={status} className={`rounded-full px-2.5 py-1 ${statusStyles[status]}`}>
+                  {treatmentStatusLabels[status]}: {count(status)}
+                </span>
+              ))}
+            </div>
+          )}
+          {!isAdding && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsAdding(true)
+                setNotice(null)
+              }}
+              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+            >
+              Add treatment
+            </button>
+          )}
+        </div>
       </div>
+
+      {notice && (
+        <p role="status" className="mt-4 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">
+          {notice}
+        </p>
+      )}
+
+      {isAdding && (
+        <AddPatientTreatmentForm
+          patientId={patientId}
+          onCancel={() => setIsAdding(false)}
+          onBooked={(booked) => {
+            setIsAdding(false)
+            const done = booked.filter((appointment) => appointment.status === 'COMPLETED').length
+            setNotice(
+              `Treatment added: ${booked.length} ${booked.length === 1 ? 'appointment' : 'appointments'} in the agenda` +
+                (done > 0 ? `, ${done} already marked as done.` : '.'),
+            )
+            onBooked(booked)
+          }}
+        />
+      )}
 
       {active.length > 0 && (
         <ul className="mt-4 grid gap-4 lg:grid-cols-2">

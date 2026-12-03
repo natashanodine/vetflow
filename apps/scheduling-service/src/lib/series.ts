@@ -48,6 +48,8 @@ export async function planSeries(
   treatment: TreatmentDoc,
   firstStart: Date,
   durationMinutes: number,
+  /** allowPast: the course already started, so appointments may be in the past. */
+  options: { allowPast?: boolean } = {},
 ): Promise<PlannedAppointment[]> {
   const first = toClinicTime(firstStart)
   const totalDays = treatment.steps.reduce((sum, _step, index) => sum + gapInDays(treatment, index), 0)
@@ -80,7 +82,9 @@ export async function planSeries(
     const previous = plan.at(-1)
     const notBefore = previous
       ? previous.startsAt.getTime() + durationMinutes * 60_000
-      : Date.now()
+      : options.allowPast
+        ? firstStart.getTime()
+        : Date.now()
 
     const startsAt = findFreeSlot(day, first.minutes, durationMinutes, busy, notBefore, hours, closed)
     if (!startsAt) {

@@ -32,6 +32,10 @@ interface ScheduleBody {
   durationMinutes?: number
   patientId?: string
   details?: string
+  /** The course already started: allow a first appointment in the past. */
+  allowPast?: boolean
+  /** With allowPast: book appointments whose time has passed as done. */
+  completePast?: boolean
 }
 
 const idParams = {
@@ -95,9 +99,23 @@ function hasAllGaps(body: TreatmentBody, reply: FastifyReply) {
   return false
 }
 
-/** Checks the first appointment's time; replies with 400 and returns false if invalid. */
-async function validateFirstStart(startsAt: Date, durationMinutes: number, reply: FastifyReply) {
-  if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() < Date.now() - 60_000) {
+/**
+ * Checks the first appointment's time; replies with 400 and returns false if
+ * invalid. A course that already started (allowPast) may begin in the past,
+ * on whatever day it really did.
+ */
+async function validateFirstStart(
+  startsAt: Date,
+  durationMinutes: number,
+  reply: FastifyReply,
+  allowPast = false,
+) {
+  if (Number.isNaN(startsAt.getTime())) {
+    void reply.status(400).send({ message: 'Choose a valid start date and time.' })
+    return false
+  }
+  if (allowPast && startsAt.getTime() < Date.now()) return true
+  if (startsAt.getTime() < Date.now() - 60_000) {
     void reply
       .status(400)
       .send({ message: 'A treatment course must start at a date and time in the future.' })
@@ -130,6 +148,8 @@ const scheduleBodySchema = {
     durationMinutes: { type: 'integer', minimum: 5, maximum: 480 },
     patientId: { type: 'string', minLength: 36, maxLength: 36 },
     details: { type: 'string', maxLength: 5000 },
+    allowPast: { type: 'boolean' },
+    completePast: { type: 'boolean' },
   },
 }
 
@@ -210,9 +230,10 @@ export const treatmentRoutes: FastifyPluginAsync = async (app) => {
 
       const startsAt = new Date(request.body.startsAt)
       const durationMinutes = request.body.durationMinutes ?? 30
-      if (!(await validateFirstStart(startsAt, durationMinutes, reply))) return
+      const allowPast = request.body.allowPast === true
+      if (!(await validateFirstStart(startsAt, durationMinutes, reply, allowPast))) return
 
-      const plan = await planSeries(treatment, startsAt, durationMinutes)
+      const plan = await planSeries(treatment, startsAt, durationMinutes, { allowPast })
       return { treatment: serializeTreatment(treatment), appointments: plan }
     },
   )
@@ -227,7 +248,8 @@ export const treatmentRoutes: FastifyPluginAsync = async (app) => {
 
       const startsAt = new Date(request.body.startsAt)
       const durationMinutes = request.body.durationMinutes ?? 30
-      if (!(await validateFirstStart(startsAt, durationMinutes, reply))) return
+      const allowPast = request.body.allowPast === true
+      if (!(await validateFirstStart(startsAt, durationMinutes, reply, allowPast))) return
 
       const lookup = await fetchPatient(request.body.patientId ?? '')
       if ('missing' in lookup) return reply.status(400).send({ message: 'Patient does not exist' })
@@ -237,7 +259,7 @@ export const treatmentRoutes: FastifyPluginAsync = async (app) => {
       }
       const { patient } = lookup
 
-      const plan = await planSeries(treatment, startsAt, durationMinutes)
+      const plan = await planSeries(treatment, startsAt, durationMinutes, { allowPast })
       const seriesId = randomUUID()
       const notes = request.body.details?.trim()
       const created = await Appointment.insertMany(
@@ -259,6 +281,12 @@ export const treatmentRoutes: FastifyPluginAsync = async (app) => {
             seriesId,
             stepNumber: item.stepNumber,
             stepCount: plan.length,
+            // Already-passed visits of a course that started earlier.
+            ...(request.body.completePast &&
+              allowPast &&
+              item.startsAt.getTime() + durationMinutes * 60_000 <= Date.now() && {
+                status: 'COMPLETED' as const,
+              }),
           }
         }),
       )

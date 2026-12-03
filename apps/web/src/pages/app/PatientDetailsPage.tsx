@@ -258,8 +258,14 @@ export default function PatientDetailsPage() {
       </section>
 
       <PatientTreatmentsPanel
+        patientId={patient.id}
         appointments={appointments}
         onSelect={(appointment) => setSelectedEvent(appointmentToCalendarEvent(appointment))}
+        onBooked={(booked) =>
+          setAppointments((current) =>
+            [...current, ...booked].sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+          )
+        }
       />
 
       <div id="vaccines" className="scroll-mt-4">

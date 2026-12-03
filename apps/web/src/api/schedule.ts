@@ -98,6 +98,10 @@ export interface TreatmentBookingInput {
   durationMinutes: number
   patientId?: string
   details?: string
+  /** The course already started: the first appointment may be in the past. */
+  allowPast?: boolean
+  /** With allowPast: book the appointments that already passed as done. */
+  completePast?: boolean
 }
 
 /** The dates a treatment course would get, without booking anything. */
