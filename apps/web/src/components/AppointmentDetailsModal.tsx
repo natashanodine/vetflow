@@ -5,6 +5,7 @@ import { ApiError } from '../api/http'
 import { deleteAppointment, updateAppointment } from '../api/schedule'
 import { useCan } from '../auth/hooks'
 import AttachmentsPanel from './AttachmentsPanel'
+import VaccinationsPanel from './VaccinationsPanel'
 import VisitCompletionForm from './VisitCompletionForm'
 import VisitSummary from './VisitSummary'
 import type { CalendarEvent } from '../data/calendarEvents'
@@ -482,6 +483,12 @@ export default function AppointmentDetailsModal({
                 <VisitSummary patientId={appointment.patientId} appointmentId={appointment.id} />
               )}
 
+              <VaccinationsPanel
+                patientId={appointment.patientId}
+                appointmentId={appointment.id}
+                appointmentDate={localDateKey(new Date(appointment.startsAt))}
+              />
+
               <div className="mt-6">
                 <AttachmentsPanel
                   patientId={appointment.patientId}
@@ -658,3 +665,7 @@ function formatDuration(durationMinutes: number) {
 
 const inputStyles =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100'
+
+function localDateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}

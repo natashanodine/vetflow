@@ -205,6 +205,74 @@ const medicationSchema = new Schema<MedicationDoc>(
 
 export const Medication = model<MedicationDoc>('Medication', medicationSchema, 'medications')
 
+export type VaccineIntervalUnit = 'DAYS' | 'WEEKS' | 'MONTHS' | 'YEARS'
+
+/** A vaccine the clinic uses, set up on the Treatment plans page. */
+export interface VaccineTypeDoc {
+  _id: string
+  name: string
+  /** Lower-case name, so the same vaccine can't be added twice. */
+  nameKey: string
+  /** Needs a booster / re-application. */
+  repeats: boolean
+  intervalValue?: number
+  intervalUnit?: VaccineIntervalUnit
+  createdAt: Date
+  updatedAt: Date
+}
+
+const vaccineTypeSchema = new Schema<VaccineTypeDoc>(
+  {
+    _id: uuidId,
+    name: { type: String, required: true, maxlength: 120 },
+    nameKey: { type: String, required: true, unique: true },
+    repeats: { type: Boolean, required: true, default: false },
+    intervalValue: { type: Number, min: 1, max: 999 },
+    intervalUnit: { type: String, enum: ['DAYS', 'WEEKS', 'MONTHS', 'YEARS'] },
+  },
+  { timestamps: true, versionKey: false },
+)
+
+export const VaccineType = model<VaccineTypeDoc>('VaccineType', vaccineTypeSchema, 'vaccine_types')
+
+/** A vaccine given to a patient. */
+export interface VaccinationDoc {
+  _id: string
+  patientId: string
+  /** The visit it was given at, if any. */
+  appointmentId?: string
+  /** The clinic's vaccine it was chosen from, if any (the name is kept either way). */
+  vaccineTypeId?: string
+  name: string
+  /** Calendar dates, stored as UTC midnight. */
+  givenOn: Date
+  /** When the next dose is due; none if it doesn't need repeating. */
+  nextDueOn?: Date
+  notes?: string
+  givenById?: string
+  givenByName?: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+const vaccinationSchema = new Schema<VaccinationDoc>(
+  {
+    _id: uuidId,
+    patientId: { type: String, required: true, index: true },
+    appointmentId: { type: String, index: true },
+    vaccineTypeId: { type: String },
+    name: { type: String, required: true, maxlength: 120 },
+    givenOn: { type: Date, required: true },
+    nextDueOn: { type: Date, index: true },
+    notes: { type: String, maxlength: 2000 },
+    givenById: { type: String },
+    givenByName: { type: String, maxlength: 160 },
+  },
+  { timestamps: true, versionKey: false },
+)
+
+export const Vaccination = model<VaccinationDoc>('Vaccination', vaccinationSchema, 'vaccinations')
+
 export function serializeOwner(owner: OwnerDoc) {
   return {
     id: owner._id,

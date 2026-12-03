@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getActiveMedications, getPatients } from '../../api/clinic'
+import { getActiveMedications, getPatients, getVaccinesDue } from '../../api/clinic'
 import type { Patient } from '../../types/clinic'
 import { formatAge } from '../../lib/age'
 
@@ -12,6 +12,10 @@ export default function PatientsPage() {
   const [error, setError] = useState<string | null>(null)
   /** Patients with a current medication. */
   const [medicated, setMedicated] = useState<ReadonlySet<string>>(new Set())
+  /** Patients with vaccines overdue, or due within a month. */
+  const [vaccinesDue, setVaccinesDue] = useState<ReadonlyMap<string, 'overdue' | 'soon'>>(
+    new Map(),
+  )
 
   useEffect(() => {
     let isActive = true
@@ -19,6 +23,17 @@ export default function PatientsPage() {
     getActiveMedications()
       .then((medications) => {
         if (isActive) setMedicated(new Set(medications.map((medication) => medication.patientId)))
+      })
+      .catch(() => undefined)
+
+    getVaccinesDue()
+      .then((list) => {
+        if (!isActive) return
+        setVaccinesDue(
+          new Map(
+            list.map((entry) => [entry.patientId, entry.overdue.length > 0 ? 'overdue' : 'soon']),
+          ),
+        )
       })
       .catch(() => undefined)
 
@@ -156,6 +171,16 @@ export default function PatientsPage() {
                   <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
                     {formatLabel(patient.sex)}
                   </span>
+                  {vaccinesDue.get(patient.id) === 'overdue' && (
+                    <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">
+                      Vaccines overdue
+                    </span>
+                  )}
+                  {vaccinesDue.get(patient.id) === 'soon' && (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+                      Vaccine due soon
+                    </span>
+                  )}
                   {medicated.has(patient.id) && (
                     <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
                       On medication

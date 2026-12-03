@@ -7,6 +7,7 @@ import {
   updateTreatment,
 } from '../../api/schedule'
 import { useCan } from '../../auth/hooks'
+import VaccineListPanel from '../../components/VaccineListPanel'
 import { describeGap, describeTreatment } from '../../lib/clinicCalendar'
 import type { IntervalUnit, Treatment, TreatmentInput } from '../../types/schedule'
 
@@ -260,6 +261,8 @@ export default function TreatmentsPage() {
           ))}
         </ul>
       )}
+
+      <VaccineListPanel />
     </div>
   )
 }

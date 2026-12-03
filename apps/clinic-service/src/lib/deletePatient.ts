@@ -1,10 +1,10 @@
-import { Attachment, MedicalRecord, Medication, Patient } from '../models/index.js'
+import { Attachment, MedicalRecord, Medication, Patient, Vaccination } from '../models/index.js'
 import { deletePatientAppointments } from './services.js'
 import { deleteFile } from './storage.js'
 
 /**
  * Deletes a patient and everything about it: appointments (scheduling-service),
- * stored files, medical history and medications.
+ * stored files, medical history, medications and vaccinations.
  *
  * Appointments go first: if scheduling-service fails this throws before
  * anything in this service has been deleted, so it can simply be retried.
@@ -20,5 +20,6 @@ export async function deletePatientCompletely(patientId: string) {
   await Attachment.deleteMany({ patientId })
   await MedicalRecord.deleteMany({ patientId })
   await Medication.deleteMany({ patientId })
+  await Vaccination.deleteMany({ patientId })
   await Patient.deleteOne({ _id: patientId })
 }

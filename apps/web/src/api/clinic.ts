@@ -10,8 +10,14 @@ import type {
   MedicationInput,
   Owner,
   Patient,
+  PatientVaccinations,
+  PatientVaccinesDue,
   UpdateOwnerInput,
   UpdatePatientInput,
+  Vaccination,
+  VaccinationInput,
+  VaccineType,
+  VaccineTypeInput,
 } from '../types/clinic'
 
 const clinicApiBase = '/api/clinic'
@@ -176,4 +182,41 @@ export function updateMedication(medicationId: string, input: MedicationInput): 
 
 export function deleteMedication(medicationId: string): Promise<void> {
   return deleteRequest(`/medications/${medicationId}`)
+}
+
+/** The clinic's vaccine list. */
+export function getVaccineTypes(): Promise<VaccineType[]> {
+  return apiRequest<VaccineType[]>('/vaccines')
+}
+
+export function createVaccineType(
+  input: VaccineTypeInput & { name: string; repeats: boolean },
+): Promise<VaccineType> {
+  return apiRequest<VaccineType>('/vaccines', jsonRequest('POST', input))
+}
+
+export function updateVaccineType(vaccineId: string, input: VaccineTypeInput): Promise<VaccineType> {
+  return apiRequest<VaccineType>(`/vaccines/${vaccineId}`, jsonRequest('PATCH', input))
+}
+
+export function deleteVaccineType(vaccineId: string): Promise<void> {
+  return deleteRequest(`/vaccines/${vaccineId}`)
+}
+
+/** A patient's vaccinations, newest first, with what's overdue or due soon. */
+export function getVaccinations(patientId: string): Promise<PatientVaccinations> {
+  return apiRequest<PatientVaccinations>(`/patients/${patientId}/vaccinations`)
+}
+
+/** Patients with vaccines overdue or due within the next month. */
+export function getVaccinesDue(): Promise<PatientVaccinesDue[]> {
+  return apiRequest<PatientVaccinesDue[]>('/vaccinations/due')
+}
+
+export function createVaccination(patientId: string, input: VaccinationInput): Promise<Vaccination> {
+  return apiRequest<Vaccination>(`/patients/${patientId}/vaccinations`, jsonRequest('POST', input))
+}
+
+export function deleteVaccination(vaccinationId: string): Promise<void> {
+  return deleteRequest(`/vaccinations/${vaccinationId}`)
 }

@@ -194,3 +194,67 @@ export interface MedicationInput {
   stoppedOn?: string | null
   appointmentId?: string | null
 }
+
+export type VaccineIntervalUnit = 'DAYS' | 'WEEKS' | 'MONTHS' | 'YEARS'
+
+/** A vaccine the clinic uses (set up on the Treatment plans page). */
+export interface VaccineType {
+  id: string
+  name: string
+  /** Needs re-applying (a booster). */
+  repeats: boolean
+  intervalValue: number | null
+  intervalUnit: VaccineIntervalUnit | null
+}
+
+export interface VaccineTypeInput {
+  name?: string
+  repeats?: boolean
+  intervalValue?: number | null
+  intervalUnit?: VaccineIntervalUnit | null
+}
+
+/** A vaccine given to a patient. */
+export interface Vaccination {
+  id: string
+  patientId: string
+  appointmentId: string | null
+  vaccineTypeId: string | null
+  name: string
+  /** "YYYY-MM-DD" */
+  givenOn: string
+  /** When the next dose is due; null if it doesn't repeat. */
+  nextDueOn: string | null
+  notes: string | null
+  givenByName: string | null
+  createdAt: string
+}
+
+export interface VaccinationInput {
+  name: string
+  givenOn: string
+  vaccineTypeId?: string | null
+  nextDueOn?: string | null
+  notes?: string | null
+  appointmentId?: string | null
+}
+
+export interface VaccineDue {
+  name: string
+  nextDueOn: string
+}
+
+/** Vaccines overdue, and due within the next month (latest dose of each vaccine). */
+export interface VaccineDueStatus {
+  overdue: VaccineDue[]
+  dueSoon: VaccineDue[]
+}
+
+export interface PatientVaccinations extends VaccineDueStatus {
+  vaccinations: Vaccination[]
+}
+
+export interface PatientVaccinesDue extends VaccineDueStatus {
+  patientId: string
+  patientName: string
+}

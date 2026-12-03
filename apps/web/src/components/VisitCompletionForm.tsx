@@ -1,10 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
-import { createMedicalRecord, createMedication, getPatientById } from '../api/clinic'
+import {
+  createMedicalRecord,
+  createMedication,
+  getPatientById,
+  getVaccinations,
+  getVaccineTypes,
+} from '../api/clinic'
 import { bookTreatment, getTreatments, previewTreatment, updateAppointment } from '../api/schedule'
 import { todayKey } from '../lib/clinicCalendar'
+import {
+  draftProblem,
+  draftVaccine,
+  newVaccineDraft,
+  saveVaccineDraft,
+  type VaccineDraft,
+} from '../lib/vaccines'
+import type { VaccineDueStatus, VaccineType } from '../types/clinic'
 import type { Appointment, PlannedAppointment, Treatment } from '../types/schedule'
 import AttachmentsPanel from './AttachmentsPanel'
 import TreatmentPreview from './TreatmentPreview'
+import VaccineAlerts from './VaccineAlerts'
+import VaccineEntryFields from './VaccineEntryFields'
 
 interface MedicationRow {
   key: number
@@ -41,6 +57,9 @@ export default function VisitCompletionForm({
   const [temperature, setTemperature] = useState('')
   const [notes, setNotes] = useState('')
   const [medications, setMedications] = useState<MedicationRow[]>([])
+  const [vaccineDrafts, setVaccineDrafts] = useState<VaccineDraft[]>([])
+  const [vaccineTypes, setVaccineTypes] = useState<VaccineType[]>([])
+  const [vaccineStatus, setVaccineStatus] = useState<VaccineDueStatus | null>(null)
   const nextKey = useRef(1)
 
   const [treatments, setTreatments] = useState<Treatment[]>([])
@@ -60,6 +79,7 @@ export default function VisitCompletionForm({
   const saved = useRef({
     record: false,
     medications: new Set<number>(),
+    vaccines: new Set<number>(),
     booked: null as Appointment[] | null,
   })
 
@@ -75,6 +95,16 @@ export default function VisitCompletionForm({
     getTreatments()
       .then((data) => {
         if (isActive) setTreatments(data)
+      })
+      .catch(() => undefined)
+    getVaccineTypes()
+      .then((data) => {
+        if (isActive) setVaccineTypes(data)
+      })
+      .catch(() => undefined)
+    getVaccinations(appointment.patientId)
+      .then((data) => {
+        if (isActive) setVaccineStatus(data)
       })
       .catch(() => undefined)
     return () => {
@@ -147,6 +177,14 @@ export default function VisitCompletionForm({
       setError('Choose another start for the treatment course, or remove it.')
       return
     }
+    const filledVaccines = vaccineDrafts.filter((draft) => draft.choice)
+    const vaccineProblem = filledVaccines
+      .map((draft) => draftProblem(draft, vaccineTypes))
+      .find(Boolean)
+    if (vaccineProblem) {
+      setError(vaccineProblem)
+      return
+    }
 
     setIsSaving(true)
     setError(null)
@@ -179,6 +217,23 @@ export default function VisitCompletionForm({
           appointmentId: appointment.id,
         })
         saved.current.medications.add(row.key)
+      }
+
+      let knownTypes = vaccineTypes
+      for (const draft of filledVaccines) {
+        if (saved.current.vaccines.has(draft.key)) continue
+        setStep(`Recording ${draftVaccine(draft, knownTypes)?.name ?? 'vaccine'}…`)
+        const { addedType } = await saveVaccineDraft(
+          appointment.patientId,
+          draft,
+          knownTypes,
+          appointment.id,
+        )
+        if (addedType) {
+          knownTypes = [...knownTypes, addedType]
+          setVaccineTypes(knownTypes)
+        }
+        saved.current.vaccines.add(draft.key)
       }
 
       if (treatmentId && !saved.current.booked) {
@@ -377,6 +432,52 @@ export default function VisitCompletionForm({
                 </li>
               ))}
             </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="visit-vaccines-title" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 id="visit-vaccines-title" className="font-bold text-slate-900">
+              Vaccines given
+            </h4>
+            <button
+              type="button"
+              onClick={() =>
+                setVaccineDrafts((current) => [
+                  ...current,
+                  newVaccineDraft(nextKey.current++, recordDate),
+                ])
+              }
+              disabled={isSaving}
+              className="rounded-lg border border-teal-200 px-3 py-1.5 text-sm font-semibold text-teal-700 hover:bg-teal-50"
+            >
+              + Add vaccine
+            </button>
+          </div>
+          {vaccineStatus && <VaccineAlerts status={vaccineStatus} />}
+          {vaccineDrafts.length === 0 ? (
+            <p className="text-sm text-slate-500">None.</p>
+          ) : (
+            <div className="space-y-3">
+              {vaccineDrafts.map((draft, index) => (
+                <VaccineEntryFields
+                  key={draft.key}
+                  draft={draft}
+                  vaccines={vaccineTypes}
+                  label={`Vaccine ${index + 1}`}
+                  maxDate={todayKey()}
+                  disabled={isSaving}
+                  onChange={(next) =>
+                    setVaccineDrafts((current) =>
+                      current.map((item) => (item.key === draft.key ? next : item)),
+                    )
+                  }
+                  onRemove={() =>
+                    setVaccineDrafts((current) => current.filter((item) => item.key !== draft.key))
+                  }
+                />
+              ))}
+            </div>
           )}
         </section>
 

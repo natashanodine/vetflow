@@ -7,10 +7,11 @@ import AppointmentDetailsModal from '../../components/AppointmentDetailsModal'
 import AttachmentsPanel from '../../components/AttachmentsPanel'
 import MedicalHistoryPanel from '../../components/MedicalHistoryPanel'
 import MedicationsPanel from '../../components/MedicationsPanel'
+import VaccinationsPanel from '../../components/VaccinationsPanel'
 import { useCan } from '../../components/ViewerProvider'
 import { appointmentToCalendarEvent } from '../../data/calendarEvents'
 import type { CalendarEvent } from '../../data/calendarEvents'
-import type { Owner, Patient, Vet } from '../../types/clinic'
+import type { Owner, Patient, VaccineDueStatus, Vet } from '../../types/clinic'
 import type { Appointment } from '../../types/schedule'
 import { formatAge } from '../../lib/age'
 
@@ -26,6 +27,7 @@ export default function PatientDetailsPage() {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const [now] = useState(() => Date.now())
   const [activeMedicationCount, setActiveMedicationCount] = useState(0)
+  const [vaccineStatus, setVaccineStatus] = useState<VaccineDueStatus | null>(null)
   /** Bumped after a visit is completed here, to reload what it may have changed. */
   const [visitVersion, setVisitVersion] = useState(0)
   const canEditRecords = useCan('editRecords')
@@ -117,7 +119,25 @@ export default function PatientDetailsPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {vaccineStatus && vaccineStatus.overdue.length > 0 ? (
+                <a
+                  href="#vaccines"
+                  className="rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-800 hover:bg-red-200"
+                >
+                  Vaccines overdue
+                </a>
+              ) : (
+                vaccineStatus &&
+                vaccineStatus.dueSoon.length > 0 && (
+                  <a
+                    href="#vaccines"
+                    className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 hover:bg-amber-200"
+                  >
+                    Vaccine due soon
+                  </a>
+                )
+              )}
               {activeMedicationCount > 0 && (
                 <a
                   href="#medications-title"
@@ -214,6 +234,14 @@ export default function PatientDetailsPage() {
           </div>
         </div>
       </section>
+
+      <div id="vaccines" className="scroll-mt-4">
+        <VaccinationsPanel
+          key={`vaccines-${visitVersion}`}
+          patientId={patient.id}
+          onStatusChange={setVaccineStatus}
+        />
+      </div>
 
       <MedicationsPanel
         key={`medications-${visitVersion}`}
