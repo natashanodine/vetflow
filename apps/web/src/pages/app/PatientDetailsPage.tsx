@@ -7,6 +7,8 @@ import AppointmentDetailsModal from '../../components/AppointmentDetailsModal'
 import AttachmentsPanel from '../../components/AttachmentsPanel'
 import MedicalHistoryPanel from '../../components/MedicalHistoryPanel'
 import MedicationsPanel from '../../components/MedicationsPanel'
+import PatientTreatmentsPanel from '../../components/PatientTreatmentsPanel'
+import { patientTreatments } from '../../lib/patientTreatments'
 import VaccinationsPanel from '../../components/VaccinationsPanel'
 import { useCan } from '../../components/ViewerProvider'
 import { appointmentToCalendarEvent } from '../../data/calendarEvents'
@@ -72,6 +74,9 @@ export default function PatientDetailsPage() {
     return <PageMessage message={error ?? 'Patient not found'} isError />
   }
 
+  const treatmentStatuses = new Set(
+    patientTreatments(appointments, now).map((treatment) => treatment.status),
+  )
   const upcoming = appointments.filter(
     (appointment) =>
       new Date(appointment.startsAt).getTime() >= now &&
@@ -135,6 +140,23 @@ export default function PatientDetailsPage() {
                     className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 hover:bg-amber-200"
                   >
                     Vaccine due soon
+                  </a>
+                )
+              )}
+              {treatmentStatuses.has('UNDER_TREATMENT') ? (
+                <a
+                  href="#patient-treatments-title"
+                  className="rounded-full bg-rose-100 px-3 py-1 text-sm font-semibold text-rose-800 hover:bg-rose-200"
+                >
+                  Under treatment
+                </a>
+              ) : (
+                treatmentStatuses.has('TO_START') && (
+                  <a
+                    href="#patient-treatments-title"
+                    className="rounded-full bg-sky-100 px-3 py-1 text-sm font-semibold text-sky-800 hover:bg-sky-200"
+                  >
+                    Treatment to start
                   </a>
                 )
               )}
@@ -234,6 +256,11 @@ export default function PatientDetailsPage() {
           </div>
         </div>
       </section>
+
+      <PatientTreatmentsPanel
+        appointments={appointments}
+        onSelect={(appointment) => setSelectedEvent(appointmentToCalendarEvent(appointment))}
+      />
 
       <div id="vaccines" className="scroll-mt-4">
         <VaccinationsPanel
