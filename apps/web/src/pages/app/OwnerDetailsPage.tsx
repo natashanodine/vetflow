@@ -82,9 +82,10 @@ export default function OwnerDetailsPage() {
             )}
           </div>
 
-          <dl className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
             <Detail label="Phone" value={owner.phone} />
             <Detail label="Email" value={owner.email ?? 'Not recorded'} />
+            <Detail label="Hacienda / Finca" value={owner.farm ?? 'Not recorded'} />
             <Detail label="Address" value={owner.address ?? 'Not recorded'} />
             <Detail
               label="Patients"
@@ -283,6 +284,7 @@ function OwnerEditForm({
           phone: text('phone'),
           email: text('email'),
           address: text('address'),
+          farm: text('farm'),
         }),
       )
     } catch (saveError) {
@@ -336,6 +338,18 @@ function OwnerEditForm({
             />
           </label>
         ))}
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+            Hacienda / Finca
+          </span>
+          <input
+            name="farm"
+            maxLength={160}
+            defaultValue={owner.farm ?? ''}
+            disabled={isSaving}
+            className={inputStyles}
+          />
+        </label>
         <label className="block md:col-span-2">
           <span className="mb-1.5 block text-sm font-semibold text-slate-700">
             Address

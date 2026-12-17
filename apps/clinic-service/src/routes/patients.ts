@@ -43,6 +43,7 @@ interface CreateOwnerBody {
   email?: string
   phone: string
   address?: string
+  farm?: string
 }
 
 interface UpdatePatientBody {
@@ -221,6 +222,7 @@ export const patientRoutes: FastifyPluginAsync = async (app) => {
                 email: { type: 'string', format: 'email', maxLength: 255 },
                 phone: { type: 'string', minLength: 1, maxLength: 30 },
                 address: { type: 'string', maxLength: 500 },
+                farm: { type: 'string', maxLength: 160 },
               },
             },
             patient: {

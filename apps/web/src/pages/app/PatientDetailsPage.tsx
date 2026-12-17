@@ -220,6 +220,9 @@ export default function PatientDetailsPage() {
           >
             {patient.owner.firstName} {patient.owner.lastName}
           </Link>
+          {patient.owner.farm && (
+            <p className="mt-1 text-sm font-semibold text-slate-700">{patient.owner.farm}</p>
+          )}
           <p className="mt-2 text-sm text-slate-500">{patient.owner.phone}</p>
           <p className="text-sm text-slate-500">
             {patient.owner.email ?? 'No email recorded'}

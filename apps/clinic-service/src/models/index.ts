@@ -27,6 +27,8 @@ export interface OwnerDoc {
   email?: string
   phone: string
   address?: string
+  /** Hacienda / finca (farm or ranch) where the horses are kept. */
+  farm?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -39,6 +41,7 @@ const ownerSchema = new Schema<OwnerDoc>(
     email: { type: String, maxlength: 255, unique: true, sparse: true },
     phone: { type: String, required: true, maxlength: 30 },
     address: { type: String, maxlength: 500 },
+    farm: { type: String, maxlength: 160 },
   },
   { timestamps: true, versionKey: false },
 )
@@ -281,6 +284,7 @@ export function serializeOwner(owner: OwnerDoc) {
     email: owner.email ?? null,
     phone: owner.phone,
     address: owner.address ?? null,
+    farm: owner.farm ?? null,
     createdAt: owner.createdAt,
     updatedAt: owner.updatedAt,
   }

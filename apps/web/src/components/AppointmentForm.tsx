@@ -259,6 +259,7 @@ export default function AppointmentForm({
         if (ownerMode === 'NEW') {
           const email = optionalValue(form, 'ownerEmail')
           const address = optionalValue(form, 'ownerAddress')
+          const farm = optionalValue(form, 'ownerFarm')
           const existingOwner = email
             ? owners.find(
                 (owner) =>
@@ -277,6 +278,7 @@ export default function AppointmentForm({
                 phone: requiredValue(form, 'ownerPhone'),
                 ...(email && { email }),
                 ...(address && { address }),
+                ...(farm && { farm }),
               },
               patientInput,
             )
@@ -530,6 +532,9 @@ export default function AppointmentForm({
                       type="email"
                       className={inputStyles}
                     />
+                  </Field>
+                  <Field label="Hacienda / Finca (optional)">
+                    <input name="ownerFarm" maxLength={160} className={inputStyles} />
                   </Field>
                   <Field label="Address">
                     <input name="ownerAddress" className={inputStyles} />

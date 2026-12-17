@@ -12,6 +12,8 @@ export interface Owner {
   email: string | null
   phone: string
   address: string | null
+  /** Hacienda / finca where the horses are kept. */
+  farm: string | null
   patients: PatientSummary[]
   createdAt: string
   updatedAt: string
@@ -39,6 +41,7 @@ export interface Patient {
     lastName: string
     email: string | null
     phone: string
+    farm: string | null
   }
 }
 
@@ -48,6 +51,7 @@ export interface CreateOwnerInput {
   phone: string
   email?: string
   address?: string
+  farm?: string
 }
 
 export interface CreatePatientInput {
@@ -81,6 +85,7 @@ export interface UpdateOwnerInput {
   phone?: string
   email?: string
   address?: string
+  farm?: string
 }
 
 export interface UpdatePatientInput {

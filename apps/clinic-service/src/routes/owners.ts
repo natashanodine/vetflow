@@ -16,6 +16,7 @@ interface CreateOwnerBody {
   email?: string
   phone: string
   address?: string
+  farm?: string
 }
 
 interface OwnerParams {
@@ -28,6 +29,7 @@ interface UpdateOwnerBody {
   email?: string
   phone?: string
   address?: string
+  farm?: string
 }
 
 /** Owners with their patients, as the API returns them. */
@@ -80,6 +82,7 @@ export const ownerRoutes: FastifyPluginAsync = async (app) => {
             email: { type: 'string', format: 'email', maxLength: 255 },
             phone: { type: 'string', minLength: 1, maxLength: 30 },
             address: { type: 'string', maxLength: 500 },
+            farm: { type: 'string', maxLength: 160 },
           },
         },
       },
@@ -122,6 +125,7 @@ export const ownerRoutes: FastifyPluginAsync = async (app) => {
             },
             phone: { type: 'string', minLength: 1, maxLength: 30 },
             address: { type: 'string', maxLength: 500 },
+            farm: { type: 'string', maxLength: 160 },
           },
         },
       },
@@ -140,6 +144,7 @@ export const ownerRoutes: FastifyPluginAsync = async (app) => {
             email: body.email === undefined ? undefined : body.email.trim() || null,
             address:
               body.address === undefined ? undefined : body.address.trim() || null,
+            farm: body.farm === undefined ? undefined : body.farm.trim() || null,
           }),
           { new: true, runValidators: true },
         ).lean()

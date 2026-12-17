@@ -40,6 +40,7 @@ export default function OwnersPage() {
       owner.lastName,
       owner.email,
       owner.phone,
+      owner.farm,
       ...owner.patients.map((patient) => patient.name),
     ]
       .filter(Boolean)
@@ -66,7 +67,7 @@ export default function OwnersPage() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search owner or patient"
+            placeholder="Search owner, hacienda or patient"
             className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
           />
         </label>
@@ -100,6 +101,9 @@ export default function OwnersPage() {
                     {owner.firstName} {owner.lastName}
                   </h2>
                   <p className="mt-1 text-sm text-slate-500">
+                    {owner.farm && (
+                      <span className="font-semibold text-slate-700">{owner.farm} · </span>
+                    )}
                     {owner.email ?? 'No email'} · {owner.phone}
                   </p>
                 </div>
