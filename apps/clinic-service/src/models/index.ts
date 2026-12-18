@@ -430,3 +430,102 @@ const medicineSchema = new Schema<MedicineDoc>(
 )
 
 export const Medicine = model<MedicineDoc>('Medicine', medicineSchema, 'medicines')
+
+// ---------- Services the clinic charges for, and proformas (quotes) ----------
+
+export interface ServiceItemDoc {
+  _id: string
+  name: string
+  /** Lower-case name, so the same service can't be added twice. */
+  nameKey: string
+  description?: string
+  /** Price in cents (US dollars), to avoid rounding errors. */
+  priceCents: number
+  /** e.g. "per visit", "per km", "per day". */
+  unit?: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+const serviceItemSchema = new Schema<ServiceItemDoc>(
+  {
+    _id: uuidId,
+    name: { type: String, required: true, maxlength: 120 },
+    nameKey: { type: String, required: true, unique: true },
+    description: { type: String, maxlength: 500 },
+    priceCents: { type: Number, required: true, min: 0 },
+    unit: { type: String, maxlength: 40 },
+  },
+  { timestamps: true, versionKey: false },
+)
+
+export const ServiceItem = model<ServiceItemDoc>('ServiceItem', serviceItemSchema, 'services')
+
+export interface ProformaLine {
+  /** The service it came from, if any (name and price are kept either way). */
+  serviceId?: string
+  name: string
+  description?: string
+  quantity: number
+  unitPriceCents: number
+}
+
+export interface ProformaDoc {
+  _id: string
+  /** 1, 2, 3… shown as PF-0001. */
+  number: number
+  /** Calendar date, stored as UTC midnight. */
+  issuedOn: Date
+  clientName: string
+  ownerId?: string
+  patientId?: string
+  patientName?: string
+  lines: ProformaLine[]
+  discountPercent: number
+  taxPercent: number
+  notes?: string
+  createdById: string
+  createdByName?: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+const proformaLineSchema = new Schema<ProformaLine>(
+  {
+    serviceId: { type: String },
+    name: { type: String, required: true, maxlength: 120 },
+    description: { type: String, maxlength: 500 },
+    quantity: { type: Number, required: true, min: 0 },
+    unitPriceCents: { type: Number, required: true, min: 0 },
+  },
+  { _id: false },
+)
+
+const proformaSchema = new Schema<ProformaDoc>(
+  {
+    _id: uuidId,
+    number: { type: Number, required: true, unique: true },
+    issuedOn: { type: Date, required: true },
+    clientName: { type: String, required: true, maxlength: 160 },
+    ownerId: { type: String },
+    patientId: { type: String },
+    patientName: { type: String, maxlength: 120 },
+    lines: { type: [proformaLineSchema], default: [] },
+    discountPercent: { type: Number, default: 0, min: 0, max: 100 },
+    taxPercent: { type: Number, default: 0, min: 0, max: 100 },
+    notes: { type: String, maxlength: 2000 },
+    createdById: { type: String, required: true },
+    createdByName: { type: String },
+  },
+  { timestamps: true, versionKey: false },
+)
+
+export const Proforma = model<ProformaDoc>('Proforma', proformaSchema, 'proformas')
+
+/** Running numbers (e.g. the next proforma number). */
+const counterSchema = new Schema<{ _id: string; seq: number }>(
+  { _id: { type: String, required: true }, seq: { type: Number, required: true, default: 0 } },
+  { versionKey: false },
+)
+
+export const Counter = model<{ _id: string; seq: number }>('Counter', counterSchema, 'counters')

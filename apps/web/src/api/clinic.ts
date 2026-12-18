@@ -1,4 +1,5 @@
 import { jsonRequest, request } from './http'
+import type { Proforma, ProformaInput, ServiceItem, ServiceItemInput } from '../lib/billing'
 import type { Medicine, MedicineInput } from '../lib/medicines'
 import type {
   ActiveMedication,
@@ -237,4 +238,37 @@ export function updateMedicine(medicineId: string, input: Partial<MedicineInput>
 
 export function deleteMedicine(medicineId: string): Promise<void> {
   return deleteRequest(`/medicines/${medicineId}`)
+}
+
+/** The services the clinic charges for, with their prices. */
+export function getServiceItems(): Promise<ServiceItem[]> {
+  return apiRequest<ServiceItem[]>('/services')
+}
+
+export function createServiceItem(input: ServiceItemInput): Promise<ServiceItem> {
+  return apiRequest<ServiceItem>('/services', jsonRequest('POST', input))
+}
+
+export function updateServiceItem(serviceId: string, input: Partial<ServiceItemInput>): Promise<ServiceItem> {
+  return apiRequest<ServiceItem>(`/services/${serviceId}`, jsonRequest('PATCH', input))
+}
+
+export function deleteServiceItem(serviceId: string): Promise<void> {
+  return deleteRequest(`/services/${serviceId}`)
+}
+
+export function getProformas(): Promise<Proforma[]> {
+  return apiRequest<Proforma[]>('/proformas')
+}
+
+export function getProforma(proformaId: string): Promise<Proforma> {
+  return apiRequest<Proforma>(`/proformas/${proformaId}`)
+}
+
+export function createProforma(input: ProformaInput): Promise<Proforma> {
+  return apiRequest<Proforma>('/proformas', jsonRequest('POST', input))
+}
+
+export function deleteProforma(proformaId: string): Promise<void> {
+  return deleteRequest(`/proformas/${proformaId}`)
 }
