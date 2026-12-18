@@ -33,6 +33,9 @@ export interface Patient {
   microchip: string | null
   responsibleVetId: string | null
   responsibleVet: { id: string; name: string } | null
+  /** The profile picture (one of the patient's uploaded images), if any. */
+  photoAttachmentId: string | null
+  photoUrl: string | null
   createdAt: string
   updatedAt: string
   owner: {
@@ -100,6 +103,8 @@ export interface UpdatePatientInput {
   color?: string
   microchip?: string
   responsibleVetId?: string | null
+  /** One of the patient's image files; null removes the profile picture. */
+  photoAttachmentId?: string | null
 }
 
 export interface Vet {

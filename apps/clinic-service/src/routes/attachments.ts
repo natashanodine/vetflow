@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { FastifyPluginAsync } from 'fastify'
 import { withoutEmpty } from '../lib/db.js'
 import { patientExists } from '../lib/patients.js'
-import { Attachment, type AttachmentDoc } from '../models/index.js'
+import { Attachment, Patient, type AttachmentDoc } from '../models/index.js'
 import { requireRequester } from '../lib/requester.js'
 import { getAppointment } from '../lib/services.js'
 import { deleteFile, openFile, saveFile } from '../lib/storage.js'
@@ -232,6 +232,11 @@ export const attachmentRoutes: FastifyPluginAsync = async (app) => {
 
       await deleteFile(attachment.storageKey)
       await Attachment.deleteOne({ _id: attachment._id })
+      // If it was the patient's profile picture, the patient no longer has one.
+      await Patient.updateMany(
+        { photoAttachmentId: attachment._id },
+        { $unset: { photoAttachmentId: '' } },
+      )
       return reply.status(204).send()
     },
   )

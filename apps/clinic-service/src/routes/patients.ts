@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { isDuplicateKeyError, toUpdate, withoutEmpty } from '../lib/db.js'
 import { presentPatient, presentPatients } from '../lib/patients.js'
-import { Owner, Patient } from '../models/index.js'
+import { Attachment, Owner, Patient } from '../models/index.js'
 import { requireRequester } from '../lib/requester.js'
 import { isAssignableVet, syncPatientToScheduling } from '../lib/services.js'
 import { deletePatientCompletely } from '../lib/deletePatient.js'
@@ -59,6 +59,8 @@ interface UpdatePatientBody {
   color?: string
   microchip?: string
   responsibleVetId?: string | null
+  /** One of the patient's image files as its profile picture; null removes it. */
+  photoAttachmentId?: string | null
 }
 
 interface CreateOwnerAndPatientBody {
@@ -349,6 +351,9 @@ export const patientRoutes: FastifyPluginAsync = async (app) => {
                 { type: 'null' },
               ],
             },
+            photoAttachmentId: {
+              anyOf: [{ type: 'null' }, { type: 'string', minLength: 36, maxLength: 36 }],
+            },
           },
         },
       },
@@ -380,6 +385,17 @@ export const patientRoutes: FastifyPluginAsync = async (app) => {
           .send({ message: 'Choose a veterinarian from this clinic.' })
       }
 
+      // The profile picture must be one of this patient's own image files.
+      if (body.photoAttachmentId) {
+        const photo = await Attachment.findById(body.photoAttachmentId, {
+          patientId: 1,
+          contentType: 1,
+        }).lean()
+        if (photo?.patientId !== existing._id || !photo.contentType.startsWith('image/')) {
+          return reply.status(400).send({ message: 'Choose a JPG, PNG or WebP photo of this patient.' })
+        }
+      }
+
       const optionalText = (value: string) => value.trim() || null
 
       try {
@@ -403,6 +419,7 @@ export const patientRoutes: FastifyPluginAsync = async (app) => {
                   ? toDate(body.dateOfBirth)
                   : null,
             responsibleVetId: body.responsibleVetId,
+            photoAttachmentId: body.photoAttachmentId,
           }),
           { new: true, runValidators: true },
         ).lean()

@@ -63,6 +63,8 @@ export interface PatientDoc {
   microchip?: string
   /** User id (identity-service) of the vet responsible for this patient. */
   responsibleVetId?: string
+  /** The patient's profile picture: one of its uploaded image files. */
+  photoAttachmentId?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -81,6 +83,7 @@ const patientSchema = new Schema<PatientDoc>(
     weightKg: { type: Number, min: 0, max: 2000 },
     microchip: { type: String, maxlength: 100, unique: true, sparse: true },
     responsibleVetId: { type: String, index: true },
+    photoAttachmentId: { type: String },
   },
   { timestamps: true, versionKey: false },
 )
@@ -350,6 +353,11 @@ export function serializePatient(patient: PatientDoc) {
     weightKg: patient.weightKg ?? null,
     microchip: patient.microchip ?? null,
     responsibleVetId: patient.responsibleVetId ?? null,
+    photoAttachmentId: patient.photoAttachmentId ?? null,
+    /** Served through the gateway like any other file (the browser adds /api). */
+    photoUrl: patient.photoAttachmentId
+      ? `/api/clinic/attachments/${patient.photoAttachmentId}/file`
+      : null,
     createdAt: patient.createdAt,
     updatedAt: patient.updatedAt,
   }

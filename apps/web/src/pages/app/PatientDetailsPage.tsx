@@ -5,6 +5,7 @@ import { getVets } from '../../api/identity'
 import { getAppointments } from '../../api/schedule'
 import AppointmentDetailsModal from '../../components/AppointmentDetailsModal'
 import AttachmentsPanel from '../../components/AttachmentsPanel'
+import PatientPhoto from '../../components/PatientPhoto'
 import MedicalHistoryPanel from '../../components/MedicalHistoryPanel'
 import MedicationsPanel from '../../components/MedicationsPanel'
 import PatientTreatmentsPanel from '../../components/PatientTreatmentsPanel'
@@ -34,6 +35,8 @@ export default function PatientDetailsPage() {
   /** Bumped after a visit is completed here, to reload what it may have changed. */
   const [visitVersion, setVisitVersion] = useState(0)
   const canEditRecords = useCan('editRecords')
+  /** Bumped when the photo changes, so the files list shows the new upload. */
+  const [photoVersion, setPhotoVersion] = useState(0)
 
   useEffect(() => {
     if (!patientId) return
@@ -113,16 +116,26 @@ export default function PatientDetailsPage() {
       ) : (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="font-semibold text-teal-600">
-                {formatLabel(patient.species)} patient
-              </p>
-              <h1 className="mt-1 text-3xl font-bold text-slate-900">
-                {patient.name}
-              </h1>
-              <p className="mt-2 text-slate-500">
-                {patient.breed ?? 'Breed not recorded'}
-              </p>
+            <div className="flex flex-wrap items-start gap-5">
+              <PatientPhoto
+                patient={patient}
+                canEdit={canEditRecords}
+                onChanged={(updated) => {
+                  setPatient(updated)
+                  setPhotoVersion((version) => version + 1)
+                }}
+              />
+              <div>
+                <p className="font-semibold text-teal-600">
+                  {formatLabel(patient.species)} patient
+                </p>
+                <h1 className="mt-1 text-3xl font-bold text-slate-900">
+                  {patient.name}
+                </h1>
+                <p className="mt-2 text-slate-500">
+                  {patient.breed ?? 'Breed not recorded'}
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -295,6 +308,7 @@ export default function PatientDetailsPage() {
       />
 
       <AttachmentsPanel
+        key={`files-${photoVersion}`}
         patientId={patient.id}
         appointments={appointmentsNewestFirst}
       />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getActiveMedications, getPatients, getVaccinesDue } from '../../api/clinic'
 import type { Patient } from '../../types/clinic'
 import { formatAge } from '../../lib/age'
+import { PatientAvatar } from '../../components/PatientPhoto'
 
 export default function PatientsPage() {
   const [patients, setPatients] = useState<Patient[]>([])
@@ -154,17 +155,20 @@ export default function PatientsPage() {
               className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <Link
-                    to={`/app/patients/${patient.id}`}
-                    className="text-xl font-bold text-slate-900 hover:text-teal-600"
-                  >
-                    {patient.name}
-                  </Link>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {formatLabel(patient.species)}
-                    {patient.breed ? ` · ${patient.breed}` : ''}
-                  </p>
+                <div className="flex items-start gap-3">
+                  <PatientAvatar patient={patient} />
+                  <div>
+                    <Link
+                      to={`/app/patients/${patient.id}`}
+                      className="text-xl font-bold text-slate-900 hover:text-teal-600"
+                    >
+                      {patient.name}
+                    </Link>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {formatLabel(patient.species)}
+                      {patient.breed ? ` · ${patient.breed}` : ''}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex flex-col items-end gap-1.5">

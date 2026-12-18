@@ -1,32 +1,27 @@
-import { useEffect, useState } from "react";
-import { createProforma, getOwners } from "../api/clinic";
-import { todayKey } from "../lib/clinicCalendar";
-import {
-  formatMoney,
-  proformaTotals,
-  type Proforma,
-  type ServiceItem,
-} from "../lib/billing";
-import type { Owner } from "../types/clinic";
+import { useEffect, useState } from 'react'
+import { createProforma, getOwners } from '../api/clinic'
+import { todayKey } from '../lib/clinicCalendar'
+import { formatMoney, proformaTotals, type Proforma, type ServiceItem } from '../lib/billing'
+import type { Owner } from '../types/clinic'
 
 const inputStyles =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-100'
 
 interface LineDraft {
-  serviceId: string | null;
-  name: string;
-  description: string;
-  quantity: string;
-  unitPrice: string;
+  serviceId: string | null
+  name: string
+  description: string
+  quantity: string
+  unitPrice: string
 }
 
 const lineFrom = (service: ServiceItem): LineDraft => ({
   serviceId: service.id,
   name: service.name,
-  description: service.description ?? "",
-  quantity: "1",
+  description: service.description ?? '',
+  quantity: '1',
   unitPrice: service.price.toFixed(2),
-});
+})
 
 /** Pick services, set quantities, see the sum; then save it (and make the PDF). */
 export default function ProformaBuilder({
@@ -34,38 +29,36 @@ export default function ProformaBuilder({
   onCancel,
   onCreated,
 }: {
-  services: ServiceItem[];
-  onCancel: () => void;
-  onCreated: (proforma: Proforma, createPdf: boolean) => void;
+  services: ServiceItem[]
+  onCancel: () => void
+  onCreated: (proforma: Proforma, createPdf: boolean) => void
 }) {
-  const [owners, setOwners] = useState<Owner[]>([]);
-  const [ownerId, setOwnerId] = useState("");
-  const [clientName, setClientName] = useState("");
-  const [patientId, setPatientId] = useState("");
-  const [issuedOn, setIssuedOn] = useState(todayKey());
-  const [lines, setLines] = useState<LineDraft[]>([]);
-  const [discount, setDiscount] = useState("0");
-  const [tax, setTax] = useState("0");
-  const [notes, setNotes] = useState("");
-  const [createPdf, setCreatePdf] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [owners, setOwners] = useState<Owner[]>([])
+  const [ownerId, setOwnerId] = useState('')
+  const [clientName, setClientName] = useState('')
+  const [patientId, setPatientId] = useState('')
+  const [issuedOn, setIssuedOn] = useState(todayKey())
+  const [lines, setLines] = useState<LineDraft[]>([])
+  const [discount, setDiscount] = useState('0')
+  const [tax, setTax] = useState('0')
+  const [notes, setNotes] = useState('')
+  const [createPdf, setCreatePdf] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     getOwners()
       .then((loaded) =>
         setOwners(
           [...loaded].sort((a, b) =>
-            `${a.lastName} ${a.firstName}`.localeCompare(
-              `${b.lastName} ${b.firstName}`,
-            ),
+            `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`),
           ),
         ),
       )
-      .catch(() => setOwners([]));
-  }, []);
+      .catch(() => setOwners([]))
+  }, [])
 
-  const owner = owners.find((item) => item.id === ownerId) ?? null;
+  const owner = owners.find((item) => item.id === ownerId) ?? null
   const totals = proformaTotals(
     lines.map((line) => ({
       quantity: Number(line.quantity),
@@ -73,56 +66,44 @@ export default function ProformaBuilder({
     })),
     Number(discount) || 0,
     Number(tax) || 0,
-  );
+  )
   const setLine = (index: number, change: Partial<LineDraft>) =>
-    setLines((list) =>
-      list.map((line, i) => (i === index ? { ...line, ...change } : line)),
-    );
+    setLines((list) => list.map((line, i) => (i === index ? { ...line, ...change } : line)))
 
   function addService(serviceId: string) {
-    const service = services.find((item) => item.id === serviceId);
-    if (!service) return;
+    const service = services.find((item) => item.id === serviceId)
+    if (!service) return
     // Picking a service already on the list adds one more of it.
-    const existing = lines.findIndex((line) => line.serviceId === service.id);
+    const existing = lines.findIndex((line) => line.serviceId === service.id)
     if (existing >= 0) {
       setLine(existing, {
         quantity: String((Number(lines[existing]!.quantity) || 0) + 1),
-      });
+      })
     } else {
-      setLines((list) => [...list, lineFrom(service)]);
+      setLines((list) => [...list, lineFrom(service)])
     }
   }
 
   async function save() {
-    const name = owner
-      ? `${owner.firstName} ${owner.lastName}`
-      : clientName.trim();
-    if (!name)
-      return setError("Choose the owner or type who the proforma is for.");
-    if (lines.length === 0) return setError("Add at least one service.");
+    const name = owner ? `${owner.firstName} ${owner.lastName}` : clientName.trim()
+    if (!name) return setError('Choose the owner or type who the proforma is for.')
+    if (lines.length === 0) return setError('Add at least one service.')
     for (const [index, line] of lines.entries()) {
-      if (!line.name.trim())
-        return setError(`Line ${index + 1}: enter a name.`);
+      if (!line.name.trim()) return setError(`Line ${index + 1}: enter a name.`)
       if (!(Number(line.quantity) > 0))
-        return setError(`Line ${index + 1}: the quantity must be above 0.`);
-      if (line.unitPrice.trim() === "" || !(Number(line.unitPrice) >= 0)) {
-        return setError(`Line ${index + 1}: enter the price.`);
+        return setError(`Line ${index + 1}: the quantity must be above 0.`)
+      if (line.unitPrice.trim() === '' || !(Number(line.unitPrice) >= 0)) {
+        return setError(`Line ${index + 1}: enter the price.`)
       }
     }
-    const discountPercent = Number(discount) || 0;
-    const taxPercent = Number(tax) || 0;
-    if (
-      discountPercent < 0 ||
-      discountPercent > 100 ||
-      taxPercent < 0 ||
-      taxPercent > 100
-    ) {
-      return setError("Discount and tax must be between 0 and 100 %.");
+    const discountPercent = Number(discount) || 0
+    const taxPercent = Number(tax) || 0
+    if (discountPercent < 0 || discountPercent > 100 || taxPercent < 0 || taxPercent > 100) {
+      return setError('Discount and tax must be between 0 and 100 %.')
     }
-    const patient =
-      owner?.patients.find((item) => item.id === patientId) ?? null;
-    setIsSaving(true);
-    setError(null);
+    const patient = owner?.patients.find((item) => item.id === patientId) ?? null
+    setIsSaving(true)
+    setError(null)
     try {
       const proforma = await createProforma({
         issuedOn,
@@ -140,15 +121,11 @@ export default function ProformaBuilder({
         discountPercent,
         taxPercent,
         notes: notes.trim() || null,
-      });
-      onCreated(proforma, createPdf);
+      })
+      onCreated(proforma, createPdf)
     } catch (saveError) {
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : "Unable to create the proforma",
-      );
-      setIsSaving(false);
+      setError(saveError instanceof Error ? saveError.message : 'Unable to create the proforma')
+      setIsSaving(false)
     }
   }
 
@@ -168,8 +145,8 @@ export default function ProformaBuilder({
             aria-label="Owner"
             value={ownerId}
             onChange={(event) => {
-              setOwnerId(event.target.value);
-              setPatientId("");
+              setOwnerId(event.target.value)
+              setPatientId('')
             }}
             className={inputStyles}
           >
@@ -177,16 +154,14 @@ export default function ProformaBuilder({
             {owners.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.firstName} {item.lastName}
-                {item.farm ? ` · ${item.farm}` : ""}
+                {item.farm ? ` · ${item.farm}` : ''}
               </option>
             ))}
           </select>
         </label>
         {owner ? (
           <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-slate-700">
-              Horse (optional)
-            </span>
+            <span className="text-sm font-semibold text-slate-700">Horse (optional)</span>
             <select
               aria-label="Horse"
               value={patientId}
@@ -203,9 +178,7 @@ export default function ProformaBuilder({
           </label>
         ) : (
           <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-slate-700">
-              Client name
-            </span>
+            <span className="text-sm font-semibold text-slate-700">Client name</span>
             <input
               aria-label="Client name"
               value={clientName}
@@ -230,9 +203,7 @@ export default function ProformaBuilder({
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <label className="block min-w-64 flex-1 space-y-1.5">
-            <span className="text-sm font-semibold text-slate-700">
-              Add a service
-            </span>
+            <span className="text-sm font-semibold text-slate-700">Add a service</span>
             <select
               aria-label="Add a service"
               value=""
@@ -243,7 +214,7 @@ export default function ProformaBuilder({
               {services.map((service) => (
                 <option key={service.id} value={service.id}>
                   {service.name} · {formatMoney(service.price)}
-                  {service.unit ? ` ${service.unit}` : ""}
+                  {service.unit ? ` ${service.unit}` : ''}
                 </option>
               ))}
             </select>
@@ -255,10 +226,10 @@ export default function ProformaBuilder({
                 ...list,
                 {
                   serviceId: null,
-                  name: "",
-                  description: "",
-                  quantity: "1",
-                  unitPrice: "",
+                  name: '',
+                  description: '',
+                  quantity: '1',
+                  unitPrice: '',
                 },
               ])
             }
@@ -293,9 +264,7 @@ export default function ProformaBuilder({
                         value={line.name}
                         maxLength={120}
                         placeholder="Description of the item"
-                        onChange={(event) =>
-                          setLine(index, { name: event.target.value })
-                        }
+                        onChange={(event) => setLine(index, { name: event.target.value })}
                         className={inputStyles}
                       />
                     </td>
@@ -306,9 +275,7 @@ export default function ProformaBuilder({
                         step="any"
                         aria-label={`Line ${index + 1} quantity`}
                         value={line.quantity}
-                        onChange={(event) =>
-                          setLine(index, { quantity: event.target.value })
-                        }
+                        onChange={(event) => setLine(index, { quantity: event.target.value })}
                         className={inputStyles}
                       />
                     </td>
@@ -321,9 +288,7 @@ export default function ProformaBuilder({
                           step="0.01"
                           aria-label={`Line ${index + 1} unit price`}
                           value={line.unitPrice}
-                          onChange={(event) =>
-                            setLine(index, { unitPrice: event.target.value })
-                          }
+                          onChange={(event) => setLine(index, { unitPrice: event.target.value })}
                           className={inputStyles}
                         />
                       </span>
@@ -335,9 +300,7 @@ export default function ProformaBuilder({
                       <button
                         type="button"
                         aria-label={`Remove line ${index + 1}`}
-                        onClick={() =>
-                          setLines((list) => list.filter((_, i) => i !== index))
-                        }
+                        onClick={() => setLines((list) => list.filter((_, i) => i !== index))}
                         className="rounded-lg px-2 py-1 text-slate-400 hover:bg-red-50 hover:text-red-700"
                       >
                         ✕
@@ -369,9 +332,7 @@ export default function ProformaBuilder({
         <dl className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
           <div className="flex justify-between">
             <dt className="text-slate-600">Subtotal</dt>
-            <dd className="font-semibold text-slate-900">
-              {formatMoney(totals.subtotal)}
-            </dd>
+            <dd className="font-semibold text-slate-900">{formatMoney(totals.subtotal)}</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="flex items-center gap-2 text-slate-600">
@@ -448,9 +409,9 @@ export default function ProformaBuilder({
           disabled={isSaving}
           className="rounded-lg bg-teal-600 px-4 py-2 font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
         >
-          {isSaving ? "Creating…" : "Create proforma"}
+          {isSaving ? 'Creating…' : 'Create proforma'}
         </button>
       </div>
     </section>
-  );
+  )
 }
