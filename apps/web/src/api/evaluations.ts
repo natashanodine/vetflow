@@ -4,11 +4,14 @@ import type { RehabData } from '../lib/rehabEvaluation'
 
 export type EvaluationStatus = 'DRAFT' | 'COMPLETED'
 
+/** Rehab baseline exam, semen evaluation, embryo evaluation. */
+export type EvaluationKind = 'REHAB_BASELINE' | 'SEMEN' | 'EMBRYO'
+
 export interface EvaluationSummary {
   id: string
   patientId: string
   patientName?: string
-  kind: 'REHAB_BASELINE'
+  kind: EvaluationKind
   status: EvaluationStatus
   /** "YYYY-MM-DD" */
   examinedOn: string
@@ -22,7 +25,8 @@ export interface EvaluationSummary {
 }
 
 export interface Evaluation extends EvaluationSummary {
-  data: Partial<RehabData>
+  /** The answers; their shape depends on the kind. */
+  data: Partial<RehabData> & Record<string, unknown>
 }
 
 export interface EvaluationInput {
@@ -30,7 +34,7 @@ export interface EvaluationInput {
   examinedOn?: string
   vetId?: string | null
   vetName?: string | null
-  data?: RehabData
+  data?: object
   seriesId?: string | null
 }
 
@@ -52,11 +56,12 @@ export function getEvaluation(evaluationId: string): Promise<Evaluation> {
   return clinic<Evaluation>(`/evaluations/${evaluationId}`)
 }
 
-export function createEvaluation(patientId: string, input: EvaluationInput): Promise<Evaluation> {
-  return clinic<Evaluation>(
-    `/patients/${patientId}/evaluations`,
-    jsonRequest('POST', { kind: 'REHAB_BASELINE', ...input }),
-  )
+export function createEvaluation(
+  patientId: string,
+  input: EvaluationInput,
+  kind: EvaluationKind = 'REHAB_BASELINE',
+): Promise<Evaluation> {
+  return clinic<Evaluation>(`/patients/${patientId}/evaluations`, jsonRequest('POST', { kind, ...input }))
 }
 
 export function updateEvaluation(evaluationId: string, input: EvaluationInput): Promise<Evaluation> {

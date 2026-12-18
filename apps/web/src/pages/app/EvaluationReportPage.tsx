@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getEvaluation, type Evaluation } from '../../api/evaluations'
 import { getAppointments } from '../../api/schedule'
 import { EquoraMark } from '../../components/EquoraMark'
+import ReproReport from '../../components/evaluation/ReproReport'
 import {
   describeIntervention,
   flexibilityTests,
@@ -175,7 +176,13 @@ export default function EvaluationReportPage() {
     if (!evaluation) return
     const previous = document.title
     const name = evaluation.data.patientSnapshot?.name ?? evaluation.patientName ?? 'Patient'
-    document.title = `Rehabilitation evaluation – ${name} – ${evaluation.examinedOn}`
+    const what =
+      evaluation.kind === 'SEMEN'
+        ? 'Evaluacion de semen'
+        : evaluation.kind === 'EMBRYO'
+          ? 'Evaluacion de embrion'
+          : 'Rehabilitation evaluation'
+    document.title = `${what} – ${name} – ${evaluation.examinedOn}`
     return () => {
       document.title = previous
     }
@@ -200,6 +207,7 @@ export default function EvaluationReportPage() {
     )
   }
   if (!evaluation) return <p className="text-slate-500">Loading report…</p>
+  if (evaluation.kind !== 'REHAB_BASELINE') return <ReproReport evaluation={evaluation} />
 
   const data: RehabData = withDefaults(evaluation.data, todayKey())
   const snapshot = data.patientSnapshot

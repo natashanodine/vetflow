@@ -276,7 +276,8 @@ const vaccinationSchema = new Schema<VaccinationDoc>(
 
 export const Vaccination = model<VaccinationDoc>('Vaccination', vaccinationSchema, 'vaccinations')
 
-export type EvaluationKind = 'REHAB_BASELINE'
+/** Rehab baseline exam, semen evaluation, embryo evaluation. */
+export type EvaluationKind = 'REHAB_BASELINE' | 'SEMEN' | 'EMBRYO'
 export type EvaluationStatus = 'DRAFT' | 'COMPLETED'
 
 /**
@@ -306,7 +307,7 @@ const evaluationSchema = new Schema<EvaluationDoc>(
   {
     _id: uuidId,
     patientId: { type: String, required: true, index: true },
-    kind: { type: String, required: true, enum: ['REHAB_BASELINE'] },
+    kind: { type: String, required: true, enum: ['REHAB_BASELINE', 'SEMEN', 'EMBRYO'] },
     status: { type: String, required: true, enum: ['DRAFT', 'COMPLETED'], default: 'DRAFT' },
     examinedOn: { type: Date, required: true },
     vetId: { type: String },

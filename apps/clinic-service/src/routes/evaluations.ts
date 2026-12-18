@@ -3,7 +3,7 @@ import { clinicToday, dateFromKey, keyFromDate } from '../lib/clinicDate.js'
 import { toUpdate } from '../lib/db.js'
 import { patientExists } from '../lib/patients.js'
 import { requireRequester } from '../lib/requester.js'
-import { Evaluation, Patient, type EvaluationDoc } from '../models/index.js'
+import { Evaluation, Patient, type EvaluationDoc, type EvaluationKind } from '../models/index.js'
 
 /** The answers are one JSON document; keep it to a sensible size. */
 const MAX_DATA_BYTES = 200_000
@@ -12,7 +12,7 @@ const idSchema = { type: 'string', minLength: 36, maxLength: 36 }
 const date = { type: 'string', format: 'date' }
 
 interface EvaluationBody {
-  kind?: 'REHAB_BASELINE'
+  kind?: EvaluationKind
   status?: 'DRAFT' | 'COMPLETED'
   examinedOn?: string
   vetId?: string | null
@@ -22,7 +22,7 @@ interface EvaluationBody {
 }
 
 const properties = {
-  kind: { type: 'string', enum: ['REHAB_BASELINE'] },
+  kind: { type: 'string', enum: ['REHAB_BASELINE', 'SEMEN', 'EMBRYO'] },
   status: { type: 'string', enum: ['DRAFT', 'COMPLETED'] },
   examinedOn: date,
   vetId: { anyOf: [idSchema, { type: 'null' }] },
@@ -118,7 +118,7 @@ export const evaluationRoutes: FastifyPluginAsync = async (app) => {
     },
   )
 
-  app.post<{ Params: { patientId: string }; Body: EvaluationBody & { kind: 'REHAB_BASELINE' } }>(
+  app.post<{ Params: { patientId: string }; Body: EvaluationBody & { kind: EvaluationKind } }>(
     '/patients/:patientId/evaluations',
     {
       bodyLimit: 1_048_576,

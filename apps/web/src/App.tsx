@@ -1,4 +1,6 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
+import { getEvaluation, type EvaluationKind } from './api/evaluations'
 import { useAuth } from './auth/hooks'
 import AppLayout from './components/AppLayout'
 import PublicLayout from './components/PublicLayout'
@@ -8,6 +10,7 @@ import AgendaPage from './pages/app/AgendaPage'
 import DashboardPage from './pages/app/DashboardPage'
 import EvaluationFormPage from './pages/app/EvaluationFormPage'
 import EvaluationReportPage from './pages/app/EvaluationReportPage'
+import ReproEvaluationPage from './pages/app/ReproEvaluationPage'
 import OwnerDetailsPage from './pages/app/OwnerDetailsPage'
 import OwnersPage from './pages/app/OwnersPage'
 import PatientDetailsPage from './pages/app/PatientDetailsPage'
@@ -26,9 +29,36 @@ function Dashboard() {
 }
 
 /** A fresh form for each evaluation. */
+/** Opens the right form for the evaluation's kind. */
 function EvaluationEdit() {
   const { evaluationId } = useParams()
-  return <EvaluationFormPage key={evaluationId} />
+  const [found, setFound] = useState<{ id: string; kind: EvaluationKind } | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!evaluationId) return
+    let active = true
+    getEvaluation(evaluationId)
+      .then((evaluation) => active && setFound({ id: evaluation.id, kind: evaluation.kind }))
+      .catch(() => active && setFailed(true))
+    return () => {
+      active = false
+    }
+  }, [evaluationId])
+  if (failed) return <EvaluationFormPage key={evaluationId} />
+  if (!found || found.id !== evaluationId) return <p className="text-slate-500">Loading evaluation…</p>
+  if (found.kind === 'REHAB_BASELINE') return <EvaluationFormPage key={evaluationId} />
+  return <ReproEvaluationPage key={evaluationId} kind={found.kind} evaluationId={evaluationId} />
+}
+
+/** A new evaluation; ?kind=SEMEN or EMBRYO for the reproduction forms. */
+function EvaluationNew() {
+  const [searchParams] = useSearchParams()
+  const kind = searchParams.get('kind')
+  const patientId = searchParams.get('patientId') ?? undefined
+  if (kind === 'SEMEN' || kind === 'EMBRYO') {
+    return <ReproEvaluationPage key={`new-${kind}`} kind={kind} {...(patientId ? { initialPatientId: patientId } : {})} />
+  }
+  return <EvaluationFormPage key="new" />
 }
 
 /** Team management is for admins only; others go back to the dashboard. */
@@ -61,7 +91,7 @@ export default function App() {
         <Route path="owners" element={<OwnersPage />} />
         <Route path="owners/:ownerId" element={<OwnerDetailsPage />} />
         <Route path="treatments" element={<TreatmentsPage />} />
-        <Route path="evaluations/new" element={<EvaluationFormPage key="new" />} />
+        <Route path="evaluations/new" element={<EvaluationNew />} />
         <Route path="evaluations/:evaluationId" element={<EvaluationEdit />} />
         <Route path="evaluations/:evaluationId/report" element={<EvaluationReportPage />} />
         <Route path="team" element={<Team />} />

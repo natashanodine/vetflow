@@ -7,6 +7,13 @@ import {
   type EvaluationSummary,
 } from '../../api/evaluations'
 import { useCan } from '../../auth/hooks'
+import { evaluationKindLabels } from '../../lib/reproEvaluations'
+
+const newEvaluationKinds = [
+  ['REHAB_BASELINE', 'Rehab evaluation'],
+  ['SEMEN', 'Semen evaluation'],
+  ['EMBRYO', 'Embryo evaluation'],
+] as const
 
 const formatDay = (key: string) =>
   new Intl.DateTimeFormat(undefined, {
@@ -73,20 +80,21 @@ export default function EvaluationsPanel({
             Evaluations
           </h2>
           <p className="text-sm text-slate-500">
-            Rehabilitation baseline examinations and the rehab plans booked from them.
+            Rehab baseline exams (with their booked sessions), semen and embryo evaluations.
           </p>
         </div>
         {canEdit && (
-          <Link
-            to={newLink}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-              embedded
-                ? 'border border-teal-600 text-teal-700 hover:bg-teal-50'
-                : 'bg-teal-600 text-white hover:bg-teal-700'
-            }`}
-          >
-            New rehab evaluation
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {newEvaluationKinds.map(([kind, label]) => (
+              <Link
+                key={kind}
+                to={`${newLink}${kind === 'REHAB_BASELINE' ? '' : `${patientId ? '&' : '?'}kind=${kind}`}`}
+                className="rounded-lg border border-teal-600 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50"
+              >
+                + {label}
+              </Link>
+            ))}
+          </div>
         )}
       </div>
 
@@ -109,7 +117,7 @@ export default function EvaluationsPanel({
                 className="min-w-0 flex-1 font-semibold text-slate-900 hover:text-teal-700"
               >
                 {!patientId && evaluation.patientName ? `${evaluation.patientName} · ` : ''}
-                Rehab baseline · {formatDay(evaluation.examinedOn)}
+                {evaluationKindLabels[evaluation.kind].en} · {formatDay(evaluation.examinedOn)}
                 {evaluation.vetName && (
                   <span className="font-normal text-slate-500"> · {evaluation.vetName}</span>
                 )}
