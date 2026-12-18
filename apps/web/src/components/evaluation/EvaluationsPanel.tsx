@@ -84,12 +84,12 @@ export default function EvaluationsPanel({
           </p>
         </div>
         {canEdit && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col items-stretch gap-2">
             {newEvaluationKinds.map(([kind, label]) => (
               <Link
                 key={kind}
                 to={`${newLink}${kind === 'REHAB_BASELINE' ? '' : `${patientId ? '&' : '?'}kind=${kind}`}`}
-                className="rounded-lg border border-teal-600 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50"
+                className="rounded-lg border border-teal-600 px-3 py-2 text-center text-sm font-semibold text-teal-700 hover:bg-teal-50"
               >
                 + {label}
               </Link>
