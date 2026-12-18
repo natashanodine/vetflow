@@ -8,6 +8,7 @@ import AttachmentsPanel from '../../components/AttachmentsPanel'
 import MedicalHistoryPanel from '../../components/MedicalHistoryPanel'
 import MedicationsPanel from '../../components/MedicationsPanel'
 import PatientTreatmentsPanel from '../../components/PatientTreatmentsPanel'
+import EvaluationsPanel from '../../components/evaluation/EvaluationsPanel'
 import { patientTreatments } from '../../lib/patientTreatments'
 import VaccinationsPanel from '../../components/VaccinationsPanel'
 import { useCan } from '../../components/ViewerProvider'
@@ -270,6 +271,8 @@ export default function PatientDetailsPage() {
           )
         }
       />
+
+      <EvaluationsPanel patientId={patient.id} />
 
       <div id="vaccines" className="scroll-mt-4">
         <VaccinationsPanel

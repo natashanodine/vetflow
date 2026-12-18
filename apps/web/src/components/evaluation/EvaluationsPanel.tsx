@@ -29,11 +29,9 @@ const formatDay = (key: string) =>
  */
 export default function EvaluationsPanel({
   patientId,
-  embedded = false,
 }: {
+  /** One patient's evaluations, with the add buttons in a row under the list. */
   patientId?: string
-  /** Shown inside another panel: no card of its own. */
-  embedded?: boolean
 }) {
   const canEdit = useCan('editRecords')
   const [evaluations, setEvaluations] = useState<EvaluationSummary[] | null>(null)
@@ -66,16 +64,31 @@ export default function EvaluationsPanel({
 
   const newLink = patientId ? `/app/evaluations/new?patientId=${patientId}` : '/app/evaluations/new'
 
+  const newButtons = (layout: string) =>
+    canEdit && (
+      <div className={layout}>
+        {newEvaluationKinds.map(([kind, label]) => (
+          <Link
+            key={kind}
+            to={`${newLink}${kind === 'REHAB_BASELINE' ? '' : `${patientId ? '&' : '?'}kind=${kind}`}`}
+            className="rounded-lg bg-teal-600 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-teal-700"
+          >
+            + {label}
+          </Link>
+        ))}
+      </div>
+    )
+
   return (
     <section
       aria-labelledby={`evaluations-title${patientId ? '-patient' : ''}`}
-      className={embedded ? 'mt-6 border-t border-slate-100 pt-5' : 'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm'}
+      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2
             id={`evaluations-title${patientId ? '-patient' : ''}`}
-            className={`${embedded ? 'text-base' : 'text-lg'} font-bold text-slate-900`}
+            className="text-lg font-bold text-slate-900"
           >
             Evaluations
           </h2>
@@ -83,19 +96,7 @@ export default function EvaluationsPanel({
             Rehab baseline exams (with their booked sessions), semen and embryo evaluations.
           </p>
         </div>
-        {canEdit && (
-          <div className="flex flex-col items-stretch gap-2">
-            {newEvaluationKinds.map(([kind, label]) => (
-              <Link
-                key={kind}
-                to={`${newLink}${kind === 'REHAB_BASELINE' ? '' : `${patientId ? '&' : '?'}kind=${kind}`}`}
-                className="rounded-lg bg-teal-600 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-teal-700"
-              >
-                + {label}
-              </Link>
-            ))}
-          </div>
-        )}
+        {!patientId && newButtons('flex flex-col items-stretch gap-2')}
       </div>
 
       {error && (
@@ -155,6 +156,8 @@ export default function EvaluationsPanel({
           ))}
         </ul>
       )}
+
+      {patientId && newButtons('mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4')}
     </section>
   )
 }

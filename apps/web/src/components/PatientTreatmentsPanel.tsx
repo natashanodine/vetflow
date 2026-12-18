@@ -6,7 +6,6 @@ import {
   type TreatmentStatus,
 } from '../lib/patientTreatments'
 import type { Appointment } from '../types/schedule'
-import EvaluationsPanel from './evaluation/EvaluationsPanel'
 import AddPatientTreatmentForm from './AddPatientTreatmentForm'
 
 const statusStyles: Record<TreatmentStatus, string> = {
@@ -136,8 +135,6 @@ export default function PatientTreatmentsPanel({
           )}
         </div>
       )}
-
-      <EvaluationsPanel patientId={patientId} embedded />
     </section>
   )
 }
