@@ -89,7 +89,7 @@ export default function EvaluationsPanel({
               <Link
                 key={kind}
                 to={`${newLink}${kind === 'REHAB_BASELINE' ? '' : `${patientId ? '&' : '?'}kind=${kind}`}`}
-                className="rounded-lg border border-teal-600 px-3 py-2 text-center text-sm font-semibold text-teal-700 hover:bg-teal-50"
+                className="rounded-lg bg-teal-600 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-teal-700"
               >
                 + {label}
               </Link>
