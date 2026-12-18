@@ -45,6 +45,8 @@ export interface Treatment {
   name: string
   description: string | null
   steps: TreatmentStep[]
+  /** Exact days apart: may be booked on weekends and closed days. */
+  exactDays: boolean
   createdAt: string
   updatedAt: string
 }
@@ -53,6 +55,7 @@ export interface TreatmentInput {
   name: string
   description?: string
   steps: { name: string; description?: string; gapValue?: number; gapUnit?: IntervalUnit }[]
+  exactDays?: boolean
 }
 
 export interface PlannedAppointment {

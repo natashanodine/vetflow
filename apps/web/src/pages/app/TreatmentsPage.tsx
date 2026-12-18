@@ -26,6 +26,8 @@ interface Draft {
   name: string
   description: string
   steps: StepDraft[]
+  /** Keep the exact days apart, even on weekends and closed days. */
+  exactDays: boolean
 }
 
 const newStep = (gapValue = 1, gapUnit: IntervalUnit = 'WEEKS'): StepDraft => ({
@@ -39,12 +41,14 @@ const emptyDraft: Draft = {
   name: '',
   description: '',
   steps: [newStep()],
+  exactDays: false,
 }
 
 function draftFrom(treatment: Treatment): Draft {
   return {
     name: treatment.name,
     description: treatment.description ?? '',
+    exactDays: treatment.exactDays,
     steps: treatment.steps.map((step) => ({
       name: step.name,
       description: step.description ?? '',
@@ -58,6 +62,7 @@ function toInput(draft: Draft): TreatmentInput {
   return {
     name: draft.name.trim(),
     description: draft.description.trim(),
+    exactDays: draft.exactDays,
     steps: draft.steps.map((step, index) => ({
       name: step.name.trim(),
       description: step.description.trim(),
@@ -184,6 +189,11 @@ export default function TreatmentsPage() {
                   <p className="mt-1 text-sm font-semibold text-teal-700">
                     {describeTreatment(treatment)}
                   </p>
+                  {treatment.exactDays && (
+                    <p className="mt-1.5 inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                      Exact days apart · weekends included
+                    </p>
+                  )}
                 </div>
                 {canEdit && (
                   <div className="flex shrink-0 gap-2 text-sm">
@@ -385,10 +395,32 @@ function TreatmentForm({
           <h3 className="font-bold text-slate-900">Appointments</h3>
           <p className="text-sm text-slate-500">
             The first appointment is the start date you choose when booking. Set how long
-            after the previous one each later appointment should be. Weekend dates move to
-            the nearest weekday, and clashes with booked appointments move to the next free
-            slot. You&apos;ll see every date before booking.
+            after the previous one each later appointment should be.{' '}
+            {draft.exactDays
+              ? 'Every appointment stays exactly that many days apart, on weekends and closed days too.'
+              : 'Weekend dates move to the nearest weekday.'}{' '}
+            Clashes with booked appointments move to the next free slot. You&apos;ll see every
+            date before booking.
           </p>
+          <label className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <input
+              type="checkbox"
+              name="exactDays"
+              checked={draft.exactDays}
+              onChange={(event) => setDraft({ ...draft, exactDays: event.target.checked })}
+              className="mt-0.5 h-4 w-4 accent-teal-600"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">
+                Keep exact days apart (ignore weekends and closed days)
+              </span>
+              <span className="block text-sm text-slate-600">
+                For treatments that must be given on exact days. Appointments can fall on a
+                Saturday, Sunday or a day the clinic is closed, within the clinic&apos;s usual
+                hours.
+              </span>
+            </span>
+          </label>
           <ol className="space-y-3">
             {draft.steps.map((step, index) => (
               <li

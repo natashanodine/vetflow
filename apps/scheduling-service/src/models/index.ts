@@ -106,6 +106,11 @@ export interface TreatmentDoc {
   intervalUnit?: IntervalUnit
   /** One entry per appointment, in order. */
   steps: TreatmentStep[]
+  /**
+   * Keep the exact number of days between appointments, booking on weekends
+   * and closed days if needed, instead of moving them to the nearest open day.
+   */
+  exactDays?: boolean
   createdAt: Date
   updatedAt: Date
 }
@@ -131,6 +136,7 @@ const treatmentSchema = new Schema<TreatmentDoc>(
       ],
       validate: (steps: TreatmentStep[]) => steps.length >= 1 && steps.length <= 52,
     },
+    exactDays: { type: Boolean, default: false },
   },
   { timestamps: true, versionKey: false },
 )
@@ -152,6 +158,7 @@ export function serializeTreatment(treatment: TreatmentDoc) {
     id: treatment._id,
     name: treatment.name,
     description: treatment.description ?? null,
+    exactDays: treatment.exactDays === true,
     steps: treatment.steps.map((step, index) => {
       const gap = stepGap(treatment, index)
       return {

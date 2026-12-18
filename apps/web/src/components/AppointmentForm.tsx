@@ -136,7 +136,10 @@ export default function AppointmentForm({
     if (!treatmentId || !dateValue || !timeValue) return
     let isActive = true
     const timer = setTimeout(() => {
-      if (hasDayWarning(dayWarnings(dateValue, closedDays, openWeekdays))) {
+      // Exact-days treatments may start on weekends and closed days (not in the past).
+      const exactDays = treatments.find((treatment) => treatment.id === treatmentId)?.exactDays
+      const startWarnings = dayWarnings(dateValue, closedDays, openWeekdays)
+      if (exactDays ? startWarnings.isPastDay : hasDayWarning(startWarnings)) {
         setPreview(null)
         setPreviewError(
           'A treatment course must start on a day the clinic is open: not in the past, on a day it is normally closed or on a closed date.',
@@ -170,7 +173,7 @@ export default function AppointmentForm({
       isActive = false
       clearTimeout(timer)
     }
-  }, [treatmentId, dateValue, timeValue, durationValue, closedDays, openWeekdays])
+  }, [treatmentId, treatments, dateValue, timeValue, durationValue, closedDays, openWeekdays])
 
   useEffect(() => {
     let isActive = true

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import {
+  everyDayHours,
   formatClock,
   isWithinOpeningHours,
   scheduleRules,
@@ -25,6 +26,8 @@ interface TreatmentBody {
   name: string
   description?: string
   steps: { name: string; description?: string; gapValue?: number; gapUnit?: IntervalUnit }[]
+  /** Keep exact days apart (book on weekends / closed days if needed). */
+  exactDays?: boolean
 }
 
 interface ScheduleBody {
@@ -51,6 +54,7 @@ const treatmentBodySchema = {
   properties: {
     name: { type: 'string', minLength: 1, maxLength: 120 },
     description: { type: 'string', maxLength: 2000 },
+    exactDays: { type: 'boolean' },
     steps: {
       type: 'array',
       minItems: 1,
@@ -76,6 +80,7 @@ function cleanTreatment(body: TreatmentBody) {
   return {
     name: body.name.trim(),
     ...(description ? { description } : {}),
+    exactDays: body.exactDays === true,
     steps: body.steps.map((step, index) => {
       const stepDescription = step.description?.trim()
       return {
@@ -109,6 +114,8 @@ export async function validateFirstStart(
   durationMinutes: number,
   reply: FastifyReply,
   allowPast = false,
+  /** The course keeps exact days apart, so weekends and closed days are allowed. */
+  exactDays = false,
 ) {
   if (Number.isNaN(startsAt.getTime())) {
     void reply.status(400).send({ message: 'Choose a valid start date and time.' })
@@ -121,14 +128,15 @@ export async function validateFirstStart(
       .send({ message: 'A treatment course must start at a date and time in the future.' })
     return false
   }
-  const closure = await closureOn(startsAt)
+  const closure = exactDays ? null : await closureOn(startsAt)
   if (closure) {
     void reply.status(400).send({
       message: `${describeClosure(closure)}. A treatment course must start on a day the clinic is open.`,
     })
     return false
   }
-  const hours = await getWeeklyHours()
+  const clinicHours = await getWeeklyHours()
+  const hours = exactDays ? everyDayHours(clinicHours) : clinicHours
   if (!isWithinOpeningHours(startsAt, durationMinutes, hours)) {
     const today = hours[weekday(toClinicTime(startsAt).day)]!
     void reply.status(400).send({
@@ -231,7 +239,8 @@ export const treatmentRoutes: FastifyPluginAsync = async (app) => {
       const startsAt = new Date(request.body.startsAt)
       const durationMinutes = request.body.durationMinutes ?? 30
       const allowPast = request.body.allowPast === true
-      if (!(await validateFirstStart(startsAt, durationMinutes, reply, allowPast))) return
+      const exactDays = treatment.exactDays === true
+      if (!(await validateFirstStart(startsAt, durationMinutes, reply, allowPast, exactDays))) return
 
       const plan = await planSeries(treatment, startsAt, durationMinutes, { allowPast })
       return { treatment: serializeTreatment(treatment), appointments: plan }
@@ -249,7 +258,8 @@ export const treatmentRoutes: FastifyPluginAsync = async (app) => {
       const startsAt = new Date(request.body.startsAt)
       const durationMinutes = request.body.durationMinutes ?? 30
       const allowPast = request.body.allowPast === true
-      if (!(await validateFirstStart(startsAt, durationMinutes, reply, allowPast))) return
+      const exactDays = treatment.exactDays === true
+      if (!(await validateFirstStart(startsAt, durationMinutes, reply, allowPast, exactDays))) return
 
       const lookup = await fetchPatient(request.body.patientId ?? '')
       if ('missing' in lookup) return reply.status(400).send({ message: 'Patient does not exist' })

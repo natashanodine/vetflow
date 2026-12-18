@@ -2,6 +2,7 @@ import { closedDaysBetween, planningWindow } from './closedDays.js'
 import {
   addDays,
   dayKey,
+  everyDayHours,
   findFreeSlot,
   isRegularlyClosed,
   nextWorkingDay,
@@ -63,8 +64,14 @@ export async function planSeries(
   const lastInstant = new Date(Date.UTC(lastPlanned.year, lastPlanned.month - 1, lastPlanned.day))
   const busy = await busyPeriods(firstStart, lastInstant)
   const window = planningWindow(first.day, totalDays)
-  const closed = await closedDaysBetween(window.from, window.to)
-  const hours = await getWeeklyHours()
+  // Exact days apart: any day is fine (weekends and closed dates included),
+  // within the clinic's usual hours.
+  const exact = treatment.exactDays === true
+  const clinicHours = await getWeeklyHours()
+  const hours = exact ? everyDayHours(clinicHours) : clinicHours
+  const closed: ReadonlySet<string> = exact
+    ? new Set<string>()
+    : await closedDaysBetween(window.from, window.to)
 
   const plan: PlannedAppointment[] = []
   const durationOf = (index: number) => options.stepDurations?.[index] ?? durationMinutes

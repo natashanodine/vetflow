@@ -171,6 +171,18 @@ function overlaps(start: number, end: number, busy: BusyPeriod[]) {
  * inside that day's opening hours, or on the following open days from
  * opening time.
  */
+/**
+ * Every day open, from the earliest opening to the latest closing of the
+ * clinic's regular days: for treatments that must keep exact days apart.
+ */
+export function everyDayHours(hours: WeeklyHours): DayHours[] {
+  const open = hours.filter((day) => day.open)
+  const fallback = defaultWeeklyHours()[1]!
+  const opensAt = open.length ? Math.min(...open.map((day) => day.opensAt)) : fallback.opensAt
+  const closesAt = open.length ? Math.max(...open.map((day) => day.closesAt)) : fallback.closesAt
+  return hours.map((day) => ({ ...day, open: true, opensAt, closesAt }))
+}
+
 export function findFreeSlot(
   day: ClinicDay,
   fromMinutes: number,
