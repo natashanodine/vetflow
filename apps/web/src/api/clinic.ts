@@ -1,4 +1,5 @@
 import { jsonRequest, request } from './http'
+import type { Medicine, MedicineInput } from '../lib/medicines'
 import type {
   ActiveMedication,
   Attachment,
@@ -219,4 +220,21 @@ export function createVaccination(patientId: string, input: VaccinationInput): P
 
 export function deleteVaccination(vaccinationId: string): Promise<void> {
   return deleteRequest(`/vaccinations/${vaccinationId}`)
+}
+
+/** The clinic's medicines catalog, with doses per species. */
+export function getMedicines(): Promise<Medicine[]> {
+  return apiRequest<Medicine[]>('/medicines')
+}
+
+export function createMedicine(input: MedicineInput): Promise<Medicine> {
+  return apiRequest<Medicine>('/medicines', jsonRequest('POST', input))
+}
+
+export function updateMedicine(medicineId: string, input: Partial<MedicineInput>): Promise<Medicine> {
+  return apiRequest<Medicine>(`/medicines/${medicineId}`, jsonRequest('PATCH', input))
+}
+
+export function deleteMedicine(medicineId: string): Promise<void> {
+  return deleteRequest(`/medicines/${medicineId}`)
 }

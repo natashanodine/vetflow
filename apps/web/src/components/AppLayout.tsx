@@ -10,6 +10,7 @@ const navigation = [
   { label: 'Under care', path: '/app/under-care' },
   { label: 'Owners', path: '/app/owners' },
   { label: 'Treatment plans', path: '/app/treatments' },
+  { label: 'Medicines', path: '/app/medicines' },
 ]
 
 export default function AppLayout() {
@@ -54,14 +55,14 @@ export default function AppLayout() {
             </span>
           </Link>
 
-          <nav className="flex flex-wrap gap-2">
+          <nav className="flex flex-wrap gap-1">
             {items.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
                   [
-                    'rounded-lg px-4 py-2 text-sm font-semibold transition',
+                    'rounded-lg px-3 py-2 text-sm font-semibold transition',
                     isActive
                       ? 'bg-teal-600 text-white'
                       : 'text-slate-600 hover:bg-slate-100',

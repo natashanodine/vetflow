@@ -356,3 +356,77 @@ export function serializePatient(patient: PatientDoc) {
 }
 
 export type SerializedPatient = ReturnType<typeof serializePatient>
+
+// ---------- The clinic's medicines (a catalog, with doses per species) ----------
+
+export const doseUnits = ['mg/kg', 'mcg/kg', 'ml/kg', 'IU/kg', 'g/kg', 'ml/100kg'] as const
+export const concentrationUnits = ['mg/ml', 'mcg/ml', 'IU/ml', 'g/ml', 'mg/tablet', 'mg/g', '%'] as const
+export const medicineRoutes = ['IV', 'IM', 'SC', 'PO', 'TOPICAL', 'INHALED', 'INTRA_ARTICULAR', 'OTHER'] as const
+
+export type DoseUnit = (typeof doseUnits)[number]
+export type ConcentrationUnit = (typeof concentrationUnits)[number]
+export type MedicineRoute = (typeof medicineRoutes)[number]
+
+/** How much to give one species, per body weight. */
+export interface MedicineDose {
+  species: Species
+  /** For OTHER: which species (e.g. "Donkey"). */
+  speciesName?: string
+  /** The dose, or the low end of a range. */
+  dose: number
+  /** The high end of a range (e.g. 2.2–4.4 mg/kg). */
+  doseMax?: number
+  unit: DoseUnit
+  route?: MedicineRoute
+  /** e.g. "Every 12 h for 5 days". */
+  frequency?: string
+  notes?: string
+}
+
+export interface MedicineDoc {
+  _id: string
+  name: string
+  /** Lower-case name, so the same medicine can't be added twice. */
+  nameKey: string
+  activeIngredient?: string
+  /** Strength of the product, e.g. 50 mg/ml (used to work out ml to give). */
+  concentration?: number
+  concentrationUnit?: ConcentrationUnit
+  /** Injectable, paste, tablets… */
+  presentation?: string
+  notes?: string
+  doses: MedicineDose[]
+  createdAt: Date
+  updatedAt: Date
+}
+
+const medicineDoseSchema = new Schema<MedicineDose>(
+  {
+    species: { type: String, enum: species, required: true },
+    speciesName: { type: String, maxlength: 60 },
+    dose: { type: Number, required: true, min: 0 },
+    doseMax: { type: Number, min: 0 },
+    unit: { type: String, enum: doseUnits, required: true },
+    route: { type: String, enum: medicineRoutes },
+    frequency: { type: String, maxlength: 200 },
+    notes: { type: String, maxlength: 1000 },
+  },
+  { _id: false },
+)
+
+const medicineSchema = new Schema<MedicineDoc>(
+  {
+    _id: uuidId,
+    name: { type: String, required: true, maxlength: 120 },
+    nameKey: { type: String, required: true, unique: true },
+    activeIngredient: { type: String, maxlength: 120 },
+    concentration: { type: Number, min: 0 },
+    concentrationUnit: { type: String, enum: concentrationUnits },
+    presentation: { type: String, maxlength: 120 },
+    notes: { type: String, maxlength: 2000 },
+    doses: { type: [medicineDoseSchema], default: [] },
+  },
+  { timestamps: true, versionKey: false },
+)
+
+export const Medicine = model<MedicineDoc>('Medicine', medicineSchema, 'medicines')

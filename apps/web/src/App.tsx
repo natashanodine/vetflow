@@ -10,6 +10,7 @@ import AgendaPage from './pages/app/AgendaPage'
 import DashboardPage from './pages/app/DashboardPage'
 import EvaluationFormPage from './pages/app/EvaluationFormPage'
 import EvaluationReportPage from './pages/app/EvaluationReportPage'
+import MedicinesPage from './pages/app/MedicinesPage'
 import ReproEvaluationPage from './pages/app/ReproEvaluationPage'
 import OwnerDetailsPage from './pages/app/OwnerDetailsPage'
 import OwnersPage from './pages/app/OwnersPage'
@@ -91,6 +92,7 @@ export default function App() {
         <Route path="owners" element={<OwnersPage />} />
         <Route path="owners/:ownerId" element={<OwnerDetailsPage />} />
         <Route path="treatments" element={<TreatmentsPage />} />
+        <Route path="medicines" element={<MedicinesPage />} />
         <Route path="evaluations/new" element={<EvaluationNew />} />
         <Route path="evaluations/:evaluationId" element={<EvaluationEdit />} />
         <Route path="evaluations/:evaluationId/report" element={<EvaluationReportPage />} />
