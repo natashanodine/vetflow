@@ -43,8 +43,8 @@ export default function AppLayout() {
     : navigation
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-slate-100 text-slate-900 print:bg-white">
+      <header className="border-b border-slate-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <Link to="/app/dashboard" className="flex items-center gap-3">
             <EquoraMark className="h-11 w-11" />
@@ -101,7 +101,7 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-8">
+      <main className="mx-auto max-w-7xl px-6 py-8 print:max-w-none print:p-0">
         <Outlet />
       </main>
     </div>

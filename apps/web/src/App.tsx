@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from './auth/hooks'
 import AppLayout from './components/AppLayout'
 import PublicLayout from './components/PublicLayout'
@@ -6,6 +6,8 @@ import { can } from './lib/permissions'
 import AccountPage from './pages/app/AccountPage'
 import AgendaPage from './pages/app/AgendaPage'
 import DashboardPage from './pages/app/DashboardPage'
+import EvaluationFormPage from './pages/app/EvaluationFormPage'
+import EvaluationReportPage from './pages/app/EvaluationReportPage'
 import OwnerDetailsPage from './pages/app/OwnerDetailsPage'
 import OwnersPage from './pages/app/OwnersPage'
 import PatientDetailsPage from './pages/app/PatientDetailsPage'
@@ -21,6 +23,12 @@ import UnderCarePage from './pages/app/UnderCarePage'
 function Dashboard() {
   const { session } = useAuth()
   return <DashboardPage clinicName={session?.clinic.name ?? 'Clinic'} />
+}
+
+/** A fresh form for each evaluation. */
+function EvaluationEdit() {
+  const { evaluationId } = useParams()
+  return <EvaluationFormPage key={evaluationId} />
 }
 
 /** Team management is for admins only; others go back to the dashboard. */
@@ -53,6 +61,9 @@ export default function App() {
         <Route path="owners" element={<OwnersPage />} />
         <Route path="owners/:ownerId" element={<OwnerDetailsPage />} />
         <Route path="treatments" element={<TreatmentsPage />} />
+        <Route path="evaluations/new" element={<EvaluationFormPage key="new" />} />
+        <Route path="evaluations/:evaluationId" element={<EvaluationEdit />} />
+        <Route path="evaluations/:evaluationId/report" element={<EvaluationReportPage />} />
         <Route path="team" element={<Team />} />
         <Route path="account" element={<AccountPage />} />
       </Route>

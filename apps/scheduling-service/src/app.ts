@@ -5,6 +5,7 @@ import { healthRoutes } from './routes/health.js'
 import { clinicHoursRoutes } from './routes/clinicHours.js'
 import { closedDayRoutes } from './routes/closedDays.js'
 import { treatmentRoutes } from './routes/treatments.js'
+import { customSeriesRoutes } from './routes/customSeries.js'
 
 export function buildApp() {
   const app = Fastify({ logger: true })
@@ -21,6 +22,7 @@ export function buildApp() {
   app.register(healthRoutes)
   app.register(appointmentRoutes)
   app.register(treatmentRoutes)
+  app.register(customSeriesRoutes)
   app.register(closedDayRoutes)
   app.register(clinicHoursRoutes)
 

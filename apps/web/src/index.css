@@ -71,3 +71,19 @@ a {
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+
+/* Printed reports (rehab evaluation PDF): keep colors, sensible margins. */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    margin: 14mm 12mm;
+  }
+  html,
+  body,
+  #root {
+    background: white !important;
+  }
+}

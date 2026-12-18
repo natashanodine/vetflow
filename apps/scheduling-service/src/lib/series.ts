@@ -48,8 +48,14 @@ export async function planSeries(
   treatment: TreatmentDoc,
   firstStart: Date,
   durationMinutes: number,
-  /** allowPast: the course already started, so appointments may be in the past. */
-  options: { allowPast?: boolean } = {},
+  /**
+   * allowPast: the course already started, so appointments may be in the past.
+   * fromFirst: each step's gap counts from the planned date of the step before
+   *   (not from where it ended up), so a fixed schedule like Mon/Wed/Fri keeps
+   *   its days when one session has to move.
+   * stepDurations: minutes per step, when they differ (rehab sessions).
+   */
+  options: { allowPast?: boolean; fromFirst?: boolean; stepDurations?: number[] } = {},
 ): Promise<PlannedAppointment[]> {
   const first = toClinicTime(firstStart)
   const totalDays = treatment.steps.reduce((sum, _step, index) => sum + gapInDays(treatment, index), 0)
@@ -61,11 +67,17 @@ export async function planSeries(
   const hours = await getWeeklyHours()
 
   const plan: PlannedAppointment[] = []
+  const durationOf = (index: number) => options.stepDurations?.[index] ?? durationMinutes
+  let previousIdealDay = first.day
   for (const [index, step] of treatment.steps.entries()) {
     const previousPlaced = plan.at(-1)
-    const idealDay = previousPlaced
-      ? addDays(toClinicTime(previousPlaced.startsAt).day, gapInDays(treatment, index))
-      : first.day
+    const idealDay = !previousPlaced
+      ? first.day
+      : options.fromFirst
+        ? addDays(previousIdealDay, gapInDays(treatment, index))
+        : addDays(toClinicTime(previousPlaced.startsAt).day, gapInDays(treatment, index))
+    previousIdealDay = idealDay
+    const stepMinutes = durationOf(index)
     let day = nearestWorkingDay(idealDay, hours)
     // A holiday (closed date) moves on to the next open day.
     if (closed.has(dayKey(day))) day = nextWorkingDay(day, hours, closed)
@@ -81,16 +93,16 @@ export async function planSeries(
     // Each appointment must come after the previous one.
     const previous = plan.at(-1)
     const notBefore = previous
-      ? previous.startsAt.getTime() + durationMinutes * 60_000
+      ? previous.startsAt.getTime() + durationOf(index - 1) * 60_000
       : options.allowPast
         ? firstStart.getTime()
         : Date.now()
 
-    const startsAt = findFreeSlot(day, first.minutes, durationMinutes, busy, notBefore, hours, closed)
+    const startsAt = findFreeSlot(day, first.minutes, stepMinutes, busy, notBefore, hours, closed)
     if (!startsAt) {
       throw new Error(`No free time found for appointment ${index + 1}.`)
     }
-    busy.push({ start: startsAt.getTime(), end: startsAt.getTime() + durationMinutes * 60_000 })
+    busy.push({ start: startsAt.getTime(), end: startsAt.getTime() + stepMinutes * 60_000 })
 
     const atPlannedTime = startsAt.getTime() === plannedFor.getTime()
     const movedDay = day.day !== idealDay.day || day.month !== idealDay.month

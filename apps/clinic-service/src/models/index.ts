@@ -276,6 +276,51 @@ const vaccinationSchema = new Schema<VaccinationDoc>(
 
 export const Vaccination = model<VaccinationDoc>('Vaccination', vaccinationSchema, 'vaccinations')
 
+export type EvaluationKind = 'REHAB_BASELINE'
+export type EvaluationStatus = 'DRAFT' | 'COMPLETED'
+
+/**
+ * A clinical evaluation form, e.g. the rehabilitation baseline examination.
+ * The answers are kept as one document (`data`) shaped by the web app, so the
+ * form can grow without database changes.
+ */
+export interface EvaluationDoc {
+  _id: string
+  patientId: string
+  kind: EvaluationKind
+  status: EvaluationStatus
+  /** Calendar date of the examination, stored as UTC midnight. */
+  examinedOn: Date
+  vetId?: string
+  vetName?: string
+  data: Record<string, unknown>
+  /** The rehab sessions booked from this evaluation (scheduling-service series). */
+  seriesId?: string
+  createdById?: string
+  createdByName?: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+const evaluationSchema = new Schema<EvaluationDoc>(
+  {
+    _id: uuidId,
+    patientId: { type: String, required: true, index: true },
+    kind: { type: String, required: true, enum: ['REHAB_BASELINE'] },
+    status: { type: String, required: true, enum: ['DRAFT', 'COMPLETED'], default: 'DRAFT' },
+    examinedOn: { type: Date, required: true },
+    vetId: { type: String },
+    vetName: { type: String, maxlength: 160 },
+    data: { type: Schema.Types.Mixed, required: true, default: {} },
+    seriesId: { type: String },
+    createdById: { type: String },
+    createdByName: { type: String, maxlength: 160 },
+  },
+  { timestamps: true, versionKey: false, minimize: false },
+)
+
+export const Evaluation = model<EvaluationDoc>('Evaluation', evaluationSchema, 'evaluations')
+
 export function serializeOwner(owner: OwnerDoc) {
   return {
     id: owner._id,

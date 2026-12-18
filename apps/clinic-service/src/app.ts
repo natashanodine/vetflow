@@ -7,6 +7,7 @@ import { attachmentRoutes, MAX_ATTACHMENT_BYTES } from './routes/attachments.js'
 import { healthRoutes } from './routes/health.js'
 import { medicationRoutes } from './routes/medications.js'
 import { vaccineRoutes } from './routes/vaccines.js'
+import { evaluationRoutes } from './routes/evaluations.js'
 import { ownerRoutes } from './routes/owners.js'
 import { patientRoutes } from './routes/patients.js'
 import { recordRoutes } from './routes/records.js'
@@ -34,6 +35,7 @@ export function buildApp() {
   app.register(recordRoutes)
   app.register(medicationRoutes)
   app.register(vaccineRoutes)
+  app.register(evaluationRoutes)
   app.register(attachmentRoutes)
 
   app.setErrorHandler((error, request, reply) => {

@@ -104,7 +104,7 @@ function hasAllGaps(body: TreatmentBody, reply: FastifyReply) {
  * invalid. A course that already started (allowPast) may begin in the past,
  * on whatever day it really did.
  */
-async function validateFirstStart(
+export async function validateFirstStart(
   startsAt: Date,
   durationMinutes: number,
   reply: FastifyReply,
