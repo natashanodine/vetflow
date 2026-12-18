@@ -28,7 +28,7 @@ import UnderCarePage from './pages/app/UnderCarePage'
 
 function Dashboard() {
   const { session } = useAuth()
-  return <DashboardPage clinicName={session?.clinic.name ?? 'Clinic'} />
+  return <DashboardPage clinicName={session?.clinic.name ?? 'Clinic'} user={session?.user ?? null} />
 }
 
 /** A fresh form for each evaluation. */
