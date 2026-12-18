@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/hooks'
 import { can, roleLabels } from '../lib/permissions'
+import { clearWelcome, welcomeRequested } from '../lib/welcome'
 import { EquoraMark } from './EquoraMark'
+import WelcomeSplash from './WelcomeSplash'
 
 const navigation = [
   { label: 'Dashboard', path: '/app/dashboard' },
@@ -14,10 +17,31 @@ const navigation = [
   { label: 'Services', path: '/app/services' },
 ]
 
+const KEEP_AWAKE_MS = 10 * 60 * 1000
+
 export default function AppLayout() {
   const { session, isLoading, isWaking, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  // The full-screen welcome, once right after signing in.
+  const [showWelcome, setShowWelcome] = useState(welcomeRequested)
+  useEffect(() => {
+    if (showWelcome) clearWelcome()
+  }, [showWelcome])
+
+  // Free hosting puts the services to sleep after about 15 quiet minutes, e.g.
+  // while someone fills in a long form. A light check every 10 minutes keeps
+  // them awake while the app is open on screen.
+  const isSignedIn = Boolean(session)
+  useEffect(() => {
+    if (!isSignedIn) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetch('/api/wake?once', { cache: 'no-store' }).catch(() => undefined)
+      }
+    }, KEEP_AWAKE_MS)
+    return () => window.clearInterval(timer)
+  }, [isSignedIn])
 
   if (isLoading) {
     return (
@@ -46,6 +70,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 print:bg-white">
+      {showWelcome && <WelcomeSplash user={user} onDone={() => setShowWelcome(false)} />}
       <header className="border-b border-slate-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
           <Link to="/app/dashboard" className="flex items-center gap-3">

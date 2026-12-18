@@ -1,3 +1,7 @@
+// identity.ts also imports this file; that's fine because both are only used
+// inside functions, after every module has loaded.
+import { wakeServices } from './identity'
+
 /**
  * Shared fetch helper for the gateway API (served under /api by nginx and the
  * Vite dev proxy). A 401 means the session ended (signed out elsewhere,
@@ -23,8 +27,21 @@ function redirectToLogin(reason?: string) {
   }
 }
 
+/**
+ * 502–504 mean a service was asleep (free hosting stops them after a quiet
+ * spell), so the request never reached it and is safe to send again.
+ */
+const ASLEEP_STATUSES = new Set([502, 503, 504])
+
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { credentials: 'same-origin', ...init })
+  let response = await fetch(url, { credentials: 'same-origin', ...init })
+
+  // Wake the services and try once more, instead of failing a save.
+  if (ASLEEP_STATUSES.has(response.status) && !url.includes('/wake')) {
+    if ((await wakeServices()) === 'ready') {
+      response = await fetch(url, { credentials: 'same-origin', ...init })
+    }
+  }
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {

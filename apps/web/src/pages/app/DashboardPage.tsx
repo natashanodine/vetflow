@@ -14,7 +14,6 @@ import type { CalendarEvent } from '../../data/calendarEvents'
 import { patientsInTreatment, stepName } from '../../lib/underCare'
 import { dayWarnings, hoursOnDate, openWeekdaysOf } from '../../lib/clinicCalendar'
 import type { Appointment, ClosedDay, ScheduleRules } from '../../types/schedule'
-import type { CurrentUser } from '../../api/identity'
 
 const categoryStyles = {
   APPOINTMENT: { bar: 'bg-sky-500', label: 'Appointment' },
@@ -37,20 +36,7 @@ const LOOK_AHEAD_DAYS = 14
 const COURSE_AHEAD_DAYS = 120
 
 /** One day at the clinic, plus treatments, upcoming work and visits still open. */
-/** "Dr. Carmen Cox" for vets (without doubling a "Dr." already in the name), otherwise the first name. */
-function greetingName(user: Pick<CurrentUser, 'name' | 'isVeterinarian'>) {
-  const name = user.name.trim()
-  if (!user.isVeterinarian) return name.split(/\s+/)[0] ?? name
-  return /^(dr|dra)\.?\s/i.test(name) ? name : `Dr. ${name}`
-}
-
-export default function DashboardPage({
-  clinicName,
-  user,
-}: {
-  clinicName: string
-  user: CurrentUser | null
-}) {
+export default function DashboardPage({ clinicName }: { clinicName: string }) {
   const [dayKey, setDayKey] = useState(() => toDateKey(new Date()))
   /** Appointments for the chosen day and the overview, by id. */
   const [appointmentsById, setAppointmentsById] = useState<ReadonlyMap<string, Appointment>>(
@@ -180,15 +166,6 @@ export default function DashboardPage({
 
   return (
     <div className="space-y-8">
-      {user && (
-        <section
-          aria-label="Welcome"
-          className="rounded-2xl bg-gradient-to-r from-teal-700 to-teal-500 px-6 py-5 text-white shadow-sm"
-        >
-          <p className="text-2xl font-bold">Welcome, {greetingName(user)}!</p>
-          <p className="mt-1 text-teal-50">Hope you’re having a great day!</p>
-        </section>
-      )}
 
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>

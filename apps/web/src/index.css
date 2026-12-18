@@ -87,3 +87,25 @@ a {
     background: white !important;
   }
 }
+
+/* Welcome screen after signing in: the greeting rises in gently. */
+@keyframes welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-rise {
+  animation: welcome-rise 700ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-rise {
+    animation: none;
+  }
+}

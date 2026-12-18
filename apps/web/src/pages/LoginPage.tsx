@@ -4,6 +4,7 @@ import { login } from '../api/identity'
 import { useAuth } from '../auth/hooks'
 import { EquoraMark } from '../components/EquoraMark'
 import { PasswordInput } from '../components/PasswordInput'
+import { requestWelcome } from '../lib/welcome'
 
 const reasonMessages: Record<string, string> = {
   'password-changed':
@@ -40,6 +41,7 @@ export default function LoginPage() {
     try {
       await login(String(form.get('email') ?? ''), String(form.get('password') ?? ''))
       await refresh()
+      requestWelcome()
       navigate(from ?? '/app/dashboard', { replace: true })
     } catch (loginError) {
       setError(
