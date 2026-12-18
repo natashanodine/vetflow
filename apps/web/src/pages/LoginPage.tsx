@@ -17,7 +17,7 @@ const inputStyles =
   'w-full rounded-xl border border-[#17352f]/20 bg-white px-4 py-3 outline-none transition focus:border-[#174f45] focus:ring-4 focus:ring-[#dce9df]'
 
 export default function LoginPage() {
-  const { session, isLoading, isWaking, refresh } = useAuth()
+  const { session, isLoading, isWaking, blockedMessage, refresh } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -70,6 +70,15 @@ export default function LoginPage() {
             className="mt-6 rounded-xl bg-[#dce9df] px-4 py-3 text-sm font-semibold text-[#174f45]"
           >
             {reasonMessages[reason]}
+          </p>
+        )}
+
+        {blockedMessage && !error && (
+          <p
+            role="alert"
+            className="mt-6 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900"
+          >
+            {blockedMessage}
           </p>
         )}
 

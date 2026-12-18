@@ -20,54 +20,78 @@ function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return request<T>(`${identityApiBase}${path}`, init)
 }
 
-/** Returns null when nobody is signed in (without redirecting). */
+/** What waking the services ended with. */
+export type WakeResult = 'ready' | 'timeout' | 'limited'
+
+/** Thrown when the host blocks requests for a while because there were too many. */
+export class TooManyRequestsError extends Error {
+  constructor() {
+    super(
+      'The hosting service is pausing requests for a few minutes because there were too many. ' +
+        'Wait 5–10 minutes (keep only one Equora tab open), then reload the page.',
+    )
+  }
+}
+
+/** Render's edge answers 429 with a Cloudflare challenge page when it blocks us. */
+export const isRateLimited = (response: Response) =>
+  response.status === 429 &&
+  (response.headers.has('cf-mitigated') ||
+    !(response.headers.get('content-type') ?? '').includes('application/json'))
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 /**
  * Wakes the backend services if they have gone to sleep (free hosting plans
- * do this after a quiet period). Resolves quickly when they are already up.
+ * do this after a quiet period). Resolves after one quick check when they
+ * are already up. Kept gentle on purpose: too many requests make the host
+ * block the site for a while.
  */
-export async function wakeServices() {
+export async function wakeServices(): Promise<WakeResult> {
+  const first = await checkWake()
+  if (first !== 'asleep') return first === 'ready' ? 'ready' : 'limited'
+
   // Free hosting can take a couple of minutes to start every service from
-  // cold. Never block the login page for longer than this; sign-in itself
-  // also retries, so it's safe to let the person try afterwards.
+  // cold. Never block the login page for longer than this.
   const deadline = Date.now() + 180_000
-  // Have this browser visit each service too, like opening it in a tab, while
-  // the site checks whether they're up (it stops as soon as they are).
   const stopNudging = await startNudging()
   try {
     while (Date.now() < deadline) {
-      if (await checkWake(deadline)) return true
-      if (Date.now() + 3_000 >= deadline) break
-      await new Promise((resolve) => setTimeout(resolve, 3_000))
+      await sleep(10_000)
+      const state = await checkWake()
+      if (state === 'ready') return 'ready'
+      if (state === 'limited') return 'limited'
     }
-    return false
+    return 'timeout'
   } finally {
     stopNudging()
   }
 }
 
-/** Asks the site whether every service is up (it polls them for up to ~55 s). */
-async function checkWake(deadline: number) {
+/** One quick check of every service, done by the site. */
+async function checkWake(): Promise<'ready' | 'asleep' | 'limited'> {
   try {
-    const response = await fetch('/api/wake', {
-      signal: AbortSignal.timeout(Math.max(1_000, Math.min(75_000, deadline - Date.now()))),
-    })
+    const response = await fetch('/api/wake?once', { signal: AbortSignal.timeout(25_000) })
+    if (response.status === 429) return 'limited'
     const body = (await response.json().catch(() => null)) as {
       ready?: boolean
       asleep?: string[]
     } | null
-    if (response.ok && body?.ready) return true
+    if (response.ok && body?.ready) return 'ready'
+    // Locally (no wake support) the site answers 404: nothing to wake.
+    if (response.status === 404) return 'ready'
     if (body?.asleep) console.warn('Services still starting:', body.asleep.join(', '))
   } catch {
-    // The gateway itself may still be starting; try again shortly.
+    // The site itself may be unreachable for a moment; try again shortly.
   }
-  return false
+  return 'asleep'
 }
 
 /**
  * Sleeping services on Render's free plan start when a browser visits them
  * (requests from servers, like this site's own, aren't enough). Loads each
- * service's health page in a hidden frame, and requests it again every
- * 15 seconds, until stopped.
+ * service's health page once in a hidden frame, and requests it again every
+ * 30 seconds, until stopped.
  */
 async function startNudging() {
   let urls: string[] = []
@@ -95,19 +119,20 @@ async function startNudging() {
       fetch(url, { mode: 'no-cors', cache: 'no-store' }).catch(() => undefined)
     }
   }
-  visitAll()
-  const timer = setInterval(visitAll, 15_000)
+  const timer = setInterval(visitAll, 30_000)
   return () => {
     clearInterval(timer)
     for (const frame of frames) frame.remove()
   }
 }
 
+/** Returns null when nobody is signed in (without redirecting). */
 export async function getSession(): Promise<Session | null> {
   const response = await fetch(`${identityApiBase}/auth/me`, {
     credentials: 'same-origin',
   })
   if (response.status === 401) return null
+  if (isRateLimited(response)) throw new TooManyRequestsError()
   if (!response.ok) throw new Error('Unable to check your sign-in')
   return response.json() as Promise<Session>
 }
@@ -126,9 +151,10 @@ export async function login(email: string, password: string) {
   // The services may have gone back to sleep since the page loaded: wake
   // them and try again instead of showing an error.
   for (let retry = 0; retry < 2 && WAKING_STATUSES.has(response.status); retry++) {
-    await wakeServices()
+    if ((await wakeServices()) === 'limited') throw new TooManyRequestsError()
     response = await attempt()
   }
+  if (isRateLimited(response)) throw new TooManyRequestsError()
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {

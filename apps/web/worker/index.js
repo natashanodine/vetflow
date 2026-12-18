@@ -9,7 +9,9 @@
  */
 /** How long one /api/wake call keeps trying before answering. */
 const WAKE_TIMEOUT_MS = 55_000
-const RETRY_DELAY_MS = 3_000
+/** With ?once: one check of each service, answered within this time. */
+const ONCE_TIMEOUT_MS = 20_000
+const RETRY_DELAY_MS = 5_000
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -19,23 +21,25 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  * @param {string} baseUrl
  * @param {number} deadline
  */
-async function waitUntilHealthy(baseUrl, deadline) {
+async function waitUntilHealthy(baseUrl, deadline, attempts) {
   // Few attempts, each allowed to wait a long time: free Cloudflare Workers
-  // may make at most 50 outgoing requests per call.
-  for (let attempt = 0; attempt < 10 && Date.now() < deadline; attempt++) {
+  // may make at most 50 outgoing requests per call, and too many requests
+  // make Render's edge block this site for a while (HTTP 429).
+  for (let attempt = 0; attempt < attempts && Date.now() < deadline; attempt++) {
     try {
       const response = await fetch(`${baseUrl}/health`, {
         headers: { accept: 'application/json' },
         signal: AbortSignal.timeout(Math.max(1_000, Math.min(30_000, deadline - Date.now()))),
       })
+      if (response.status === 429 || response.headers.get('cf-mitigated')) return 'limited'
       const body = await response.json().catch(() => null)
-      if (response.ok && body && body.status === 'ok') return true
+      if (response.ok && body && body.status === 'ok') return 'ready'
     } catch {
       // Not up yet.
     }
-    await sleep(RETRY_DELAY_MS)
+    if (attempt + 1 < attempts) await sleep(RETRY_DELAY_MS)
   }
-  return false
+  return 'asleep'
 }
 
 /**
@@ -44,17 +48,20 @@ async function waitUntilHealthy(baseUrl, deadline) {
  * outside, so the gateway can't reliably wake its neighbours itself.
  * @param {string} wakeUrls comma-separated service base URLs
  */
-async function wakeAll(wakeUrls) {
+async function wakeAll(wakeUrls, once) {
   const urls = wakeUrls
     .split(',')
     .map((value) => value.trim().replace(/\/$/, ''))
     .filter(Boolean)
-  const deadline = Date.now() + WAKE_TIMEOUT_MS
+  const deadline = Date.now() + (once ? ONCE_TIMEOUT_MS : WAKE_TIMEOUT_MS)
   const results = await Promise.all(
-    urls.map(async (baseUrl) => [baseUrl, await waitUntilHealthy(baseUrl, deadline)]),
+    urls.map(async (baseUrl) => [baseUrl, await waitUntilHealthy(baseUrl, deadline, once ? 1 : 4)]),
   )
+  if (results.some(([, state]) => state === 'limited')) {
+    return Response.json({ ready: false, limited: true }, { status: 429 })
+  }
   const asleep = results
-    .filter(([, ready]) => !ready)
+    .filter(([, state]) => state !== 'ready')
     .map(([baseUrl]) => new URL(baseUrl).hostname.split('.')[0])
   return asleep.length === 0
     ? Response.json({ ready: true })
@@ -73,7 +80,7 @@ export default {
     }
 
     if (url.pathname === '/api/wake' && env.WAKE_URLS) {
-      return wakeAll(env.WAKE_URLS)
+      return wakeAll(env.WAKE_URLS, url.searchParams.has('once'))
     }
 
     // The services' health pages, so the browser can wake them itself:

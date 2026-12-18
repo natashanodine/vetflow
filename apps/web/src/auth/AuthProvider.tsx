@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import {
   getSession,
   logout as logoutRequest,
+  TooManyRequestsError,
   wakeServices,
   type Session,
 } from '../api/identity'
@@ -15,6 +16,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isWaking, setIsWaking] = useState(false)
+  const [blockedMessage, setBlockedMessage] = useState<string | null>(null)
   const startedRef = useRef(false)
   const location = useLocation()
 
@@ -26,6 +28,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       setSession(await getSession())
+      setBlockedMessage(null)
+    } catch (error) {
+      if (error instanceof TooManyRequestsError) setBlockedMessage(error.message)
+      throw error
     } finally {
       setIsLoading(false)
     }
@@ -37,9 +43,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const slowStart = setTimeout(() => setIsWaking(true), SLOW_START_MS)
     void (async () => {
-      await wakeServices()
+      const woke = await wakeServices()
       clearTimeout(slowStart)
       setIsWaking(false)
+      if (woke === 'limited') {
+        setBlockedMessage(new TooManyRequestsError().message)
+        setIsLoading(false)
+        return
+      }
       await refresh().catch(() => undefined)
     })()
   }, [needsSession, refresh])
@@ -50,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ session, isLoading, isWaking, refresh, logout }}>
+    <AuthContext.Provider value={{ session, isLoading, isWaking, blockedMessage, refresh, logout }}>
       {children}
     </AuthContext.Provider>
   )
