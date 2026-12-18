@@ -4,7 +4,6 @@ import {
   aaepOptions,
   bcsOptions,
   competitionOptions,
-  conclusionOptions,
   describeIntervention,
   disciplineOptions,
   durationUnits,
@@ -1016,40 +1015,5 @@ export function PlanFields({ data, edit, disabled }: SectionProps) {
         )}
       </div>
     </>
-  )
-}
-
-// ---------- 13. Veterinary conclusion ----------
-
-export function ConclusionSection({ data, edit, disabled }: SectionProps) {
-  return (
-    <Section id="section-13" number={13} title="Veterinary conclusion">
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold text-slate-700">Initial rehabilitation status</legend>
-        {conclusionOptions.map((option) => (
-          <label key={option.value} className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="radio"
-              name="conclusionStatus"
-              value={option.value}
-              checked={data.conclusion.status === option.value}
-              onChange={() => edit((d) => void (d.conclusion.status = option.value))}
-              disabled={disabled}
-              className="h-4 w-4 accent-teal-600"
-            />
-            {option.label}
-          </label>
-        ))}
-      </fieldset>
-      <Field label="Veterinarian’s comments">
-        <TextArea
-          label="Veterinarian’s comments"
-          value={data.conclusion.comments}
-          rows={4}
-          onChange={(value) => edit((d) => void (d.conclusion.comments = value))}
-          disabled={disabled}
-        />
-      </Field>
-    </Section>
   )
 }

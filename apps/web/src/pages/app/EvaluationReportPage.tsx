@@ -1,11 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getEvaluation, type Evaluation } from '../../api/evaluations'
 import { getAppointments } from '../../api/schedule'
 import { EquoraMark } from '../../components/EquoraMark'
 import {
-  conclusionLabel,
-  conclusionOptions,
   describeIntervention,
   flexibilityTests,
   functionalLimitations,
@@ -142,6 +140,9 @@ export default function EvaluationReportPage() {
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [sessions, setSessions] = useState<Appointment[]>([])
   const [error, setError] = useState<string | null>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const printOnOpen = Boolean((location.state as { print?: boolean } | null)?.print)
 
   useEffect(() => {
     if (!evaluationId) return
@@ -179,6 +180,17 @@ export default function EvaluationReportPage() {
       document.title = previous
     }
   }, [evaluation])
+
+  // Opened from "Create PDF": show the print window (Save as PDF) once.
+  useEffect(() => {
+    if (!evaluation || !printOnOpen) return
+    const timer = window.setTimeout(() => {
+      // Forget the request so a reload doesn't print again.
+      navigate(location.pathname, { replace: true, state: null })
+      window.print()
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [evaluation, printOnOpen, navigate, location.pathname])
 
   if (error) {
     return (
@@ -495,33 +507,12 @@ export default function EvaluationReportPage() {
           )}
         </ReportSection>
 
-        <ReportSection number={13} title="Veterinary conclusion">
-          <ul className="space-y-1 text-sm">
-            {conclusionOptions.map((option) => {
-              const chosen = data.conclusion.status === option.value
-              return (
-                <li key={option.value} className={chosen ? 'font-bold text-slate-900' : 'text-slate-400'}>
-                  {chosen ? '☑' : '☐'} {option.label}
-                </li>
-              )
-            })}
-          </ul>
-          {data.conclusion.comments.trim() && (
-            <div>
-              <h3 className="text-sm font-bold text-slate-700">Veterinarian’s comments</h3>
-              <p className="whitespace-pre-line text-sm text-slate-800">{data.conclusion.comments}</p>
-            </div>
-          )}
-          <div className="grid gap-8 pt-10 sm:grid-cols-2">
-            <div className="border-t border-slate-400 pt-1 text-sm text-slate-600">
-              {evaluation.vetName || 'Veterinarian'} – signature
-            </div>
-            <div className="border-t border-slate-400 pt-1 text-sm text-slate-600">Date</div>
+        <footer className="grid break-inside-avoid gap-8 pt-12 sm:grid-cols-2">
+          <div className="border-t border-slate-400 pt-1 text-sm text-slate-600">
+            {evaluation.vetName || 'Veterinarian'} – signature
           </div>
-          {data.conclusion.status && (
-            <p className="sr-only">Conclusion: {conclusionLabel(data.conclusion.status)}</p>
-          )}
-        </ReportSection>
+          <div className="border-t border-slate-400 pt-1 text-sm text-slate-600">Date</div>
+        </footer>
       </article>
     </div>
   )

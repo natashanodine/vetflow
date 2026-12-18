@@ -120,13 +120,6 @@ export const frequencyOptions: Option[] = [
   { value: 'BIWEEKLY', label: 'Every 2 weeks' },
 ]
 
-export const conclusionOptions: Option[] = [
-  { value: 'SUITABLE', label: 'Suitable for rehabilitation' },
-  { value: 'MODIFICATIONS', label: 'Suitable with exercise modifications' },
-  { value: 'FURTHER_DIAGNOSTICS', label: 'Requires further diagnostic investigation' },
-  { value: 'NOT_SUITABLE', label: 'Not suitable for rehabilitation at this time' },
-]
-
 // ---------- Rows of the tables and lists ----------
 
 export const generalPostureItems = [
@@ -376,7 +369,6 @@ export interface RehabData {
     reEvaluationWeeks: number
     reEvaluationMinutes: number
   }
-  conclusion: { status: string; comments: string }
 }
 
 const choice = (): Choice => ({ value: '', note: '' })
@@ -436,7 +428,6 @@ export function emptyRehabData(today: string): RehabData {
       reEvaluationWeeks: 6,
       reEvaluationMinutes: 60,
     },
-    conclusion: { status: '', comments: '' },
   }
 }
 
@@ -641,6 +632,3 @@ export function planRehabSessions(plan: RehabData['plan']): PlannedSession[] {
     }
   })
 }
-
-export const conclusionLabel = (value: string) =>
-  conclusionOptions.find((option) => option.value === value)?.label ?? ''

@@ -23,7 +23,6 @@ import PatientPicker from '../../components/evaluation/PatientPicker'
 import { newPatientProblem, type PatientChoice } from '../../lib/evaluationPatient'
 import { Field, Section, inputStyles } from '../../components/evaluation/fields'
 import {
-  ConclusionSection,
   FindingsSection,
   FlexibilitySection,
   GaitSection,
@@ -109,6 +108,7 @@ export default function EvaluationFormPage() {
   const [vetId, setVetId] = useState(user?.isVeterinarian ? user.id : '')
 
   const [isSaving, setIsSaving] = useState(false)
+  const [createPdf, setCreatePdf] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(() => {
     const text = (location.state as { message?: string } | null)?.message
     return text ? { kind: 'ok', text } : null
@@ -307,6 +307,14 @@ export default function EvaluationFormPage() {
     }
   }
 
+  /** Saves, then opens the PDF report when "Create PDF" is ticked. */
+  async function saveFromBar(nextStatus: EvaluationStatus) {
+    const saved = await save(nextStatus, { stay: createPdf })
+    if (saved && createPdf) {
+      navigate(`/app/evaluations/${saved.evaluationId}/report`, { state: { print: true } })
+    }
+  }
+
   const sessions = planRehabSessions(data.plan)
   // The dates shown stay valid until the plan changes.
   const planKey = JSON.stringify([sessions, data.plan.startTime])
@@ -421,7 +429,7 @@ export default function EvaluationFormPage() {
       </div>
 
       <nav aria-label="Sections" className="flex flex-wrap gap-1.5 text-xs">
-        {Array.from({ length: 13 }, (_, index) => (
+        {Array.from({ length: 12 }, (_, index) => (
           <a
             key={index}
             href={`#section-${index + 1}`}
@@ -601,8 +609,6 @@ export default function EvaluationFormPage() {
         </div>
       </Section>
 
-      <ConclusionSection {...sectionProps} />
-
       {canEdit && (
         <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur">
           {message && (
@@ -613,9 +619,18 @@ export default function EvaluationFormPage() {
               {message.text}
             </p>
           )}
+          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <input
+              type="checkbox"
+              checked={createPdf}
+              onChange={(event) => setCreatePdf(event.target.checked)}
+              className="h-4 w-4 accent-teal-600"
+            />
+            Create PDF
+          </label>
           <button
             type="button"
-            onClick={() => void save('DRAFT')}
+            onClick={() => void saveFromBar('DRAFT')}
             disabled={isSaving}
             className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
@@ -623,7 +638,7 @@ export default function EvaluationFormPage() {
           </button>
           <button
             type="button"
-            onClick={() => void save('COMPLETED')}
+            onClick={() => void saveFromBar('COMPLETED')}
             disabled={isSaving}
             className="rounded-lg bg-teal-600 px-4 py-2 font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
           >
