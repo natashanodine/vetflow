@@ -31,7 +31,7 @@ export default function WelcomeSplash({ user, onDone }: { user: CurrentUser; onD
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Welcome"
+      aria-label="Hello"
       onClick={() => setIsLeaving(true)}
       className={`fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-gradient-to-br from-teal-800 via-teal-700 to-teal-500 px-6 text-center text-white transition-opacity duration-[600ms] print:hidden ${
         isLeaving ? 'opacity-0' : 'opacity-100'
@@ -40,7 +40,7 @@ export default function WelcomeSplash({ user, onDone }: { user: CurrentUser; onD
       <div className="welcome-rise flex flex-col items-center">
         <EquoraMark className="h-24 w-24 bg-white shadow-xl md:h-28 md:w-28" />
         <p className="mt-10 text-4xl font-bold tracking-tight md:text-6xl">
-          Welcome, {greetingName(user)}!
+          Hello, {greetingName(user)}!
         </p>
         <p className="mt-4 text-xl text-teal-50 md:text-2xl">Hope you’re having a great day!</p>
       </div>

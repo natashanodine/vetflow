@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/hooks'
 import { can, roleLabels } from '../lib/permissions'
-import { clearWelcome, welcomeRequested } from '../lib/welcome'
+import { markWelcomed, shouldWelcome } from '../lib/welcome'
 import { EquoraMark } from './EquoraMark'
 import WelcomeSplash from './WelcomeSplash'
 
@@ -23,11 +23,19 @@ export default function AppLayout() {
   const { session, isLoading, isWaking, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  // The full-screen welcome, once right after signing in.
-  const [showWelcome, setShowWelcome] = useState(welcomeRequested)
+  // The full-screen greeting: once per visit, when the app opens for a
+  // signed-in user (right after signing in, or coming back still signed in).
+  const userId = session?.user.id ?? null
+  const [seenUserId, setSeenUserId] = useState<string | null>(null)
+  const [welcomeFor, setWelcomeFor] = useState<string | null>(null)
+  if (userId !== seenUserId) {
+    // Decided while rendering, so the app never flashes before the greeting.
+    setSeenUserId(userId)
+    setWelcomeFor(userId && shouldWelcome(userId) ? userId : null)
+  }
   useEffect(() => {
-    if (showWelcome) clearWelcome()
-  }, [showWelcome])
+    if (welcomeFor) markWelcomed(welcomeFor)
+  }, [welcomeFor])
 
   // Free hosting puts the services to sleep after about 15 quiet minutes, e.g.
   // while someone fills in a long form. A light check every 10 minutes keeps
@@ -70,7 +78,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 print:bg-white">
-      {showWelcome && <WelcomeSplash user={user} onDone={() => setShowWelcome(false)} />}
+      {welcomeFor === user.id && <WelcomeSplash user={user} onDone={() => setWelcomeFor(null)} />}
       <header className="border-b border-slate-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
           <Link to="/app/dashboard" className="flex items-center gap-3">

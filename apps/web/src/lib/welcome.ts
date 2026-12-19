@@ -1,30 +1,31 @@
 import type { CurrentUser } from '../api/identity'
 
-/** Set by the login page; the app shows the welcome screen once and clears it. */
-export const WELCOME_KEY = 'equora-show-welcome'
+/** The user already greeted in this browser tab (sessionStorage, so a new visit greets again). */
+const WELCOMED_KEY = 'equora-welcomed'
 
-export function requestWelcome() {
+/** True the first time a signed-in user opens the app in this tab. */
+export function shouldWelcome(userId: string) {
   try {
-    sessionStorage.setItem(WELCOME_KEY, '1')
-  } catch {
-    // Storage can be unavailable (private mode); then there's just no welcome.
-  }
-}
-
-/** True right after signing in, until clearWelcome() is called. */
-export function welcomeRequested() {
-  try {
-    return sessionStorage.getItem(WELCOME_KEY) === '1'
+    return sessionStorage.getItem(WELCOMED_KEY) !== userId
   } catch {
     return false
   }
 }
 
-export function clearWelcome() {
+export function markWelcomed(userId: string) {
   try {
-    sessionStorage.removeItem(WELCOME_KEY)
+    sessionStorage.setItem(WELCOMED_KEY, userId)
   } catch {
-    // Nothing to clear.
+    // Storage unavailable: the greeting may show again, which is harmless.
+  }
+}
+
+/** After signing in or out, greet again next time. */
+export function resetWelcome() {
+  try {
+    sessionStorage.removeItem(WELCOMED_KEY)
+  } catch {
+    // Nothing to reset.
   }
 }
 

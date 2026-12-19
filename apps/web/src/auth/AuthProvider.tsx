@@ -8,6 +8,7 @@ import {
   type Session,
 } from '../api/identity'
 import { AuthContext } from './context'
+import { resetWelcome } from '../lib/welcome'
 
 /** Show the "starting up" message only when waking takes noticeably long. */
 const SLOW_START_MS = 2_500
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await logoutRequest().catch(() => undefined)
+    resetWelcome()
     setSession(null)
   }, [])
 
