@@ -41,7 +41,7 @@ export const extenderOptions: Labeled[] = [
 
 export const semenTypeOptions: Labeled[] = [
   l('FRESH', 'Fresh', 'Fresco'),
-  l('COOLED', 'Cooled', 'Refrigerado'),
+  l('COOLED', 'Refrigerated', 'Refrigerado'),
   l('FROZEN', 'Frozen', 'Congelado'),
 ]
 
